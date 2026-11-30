@@ -1,0 +1,47 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: casesaathi
+      POSTGRES_PASSWORD: casesaathi
+      POSTGRES_DB: casesaathi
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U casesaathi"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://casesaathi:casesaathi@db:5432/casesaathi
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      JWT_SECRET: ${JWT_SECRET:-casesaathi-demo-secret-key-change-in-production}
+      STORAGE_PATH: /app/storage
+    volumes:
+      - casesaathi_storage:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: on-failure
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXT_PUBLIC_WS_URL: ws://localhost:8000
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  casesaathi_storage:

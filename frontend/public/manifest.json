@@ -1,0 +1,16 @@
+{
+  "name": "CaseSaathi — Legal Voice Workspace",
+  "short_name": "CaseSaathi",
+  "description": "Multilingual voice-first legal workspace for Indian advocates (Hindi, Telugu, English)",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#0F172A",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

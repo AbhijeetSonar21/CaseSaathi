@@ -1,4 +1,4 @@
-# ⚖️ K Saathi (CaseSaathi) — Multilingual Voice-First Legal Workspace
+# ⚖️ CaseSaathi — Multilingual Voice-First Legal Workspace
 
 > Every lawyer conversation becomes structured, searchable, source-linked case knowledge.
 

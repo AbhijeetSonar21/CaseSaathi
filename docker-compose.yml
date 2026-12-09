@@ -1,3 +1,11 @@
+# CaseSaathi: one command starts everything.
+#
+#   docker compose up -d --build        then open http://localhost:3000
+#
+# Choose where the assistant runs in the app (sidebar, bottom left): Cloud (needs keys in .env), This computer
+# (downloads the on-device engines once, about 6 GB, through Docker Desktop's Model Runner) or Demo.
+# Nothing is downloaded for "This computer" until it is chosen.
+
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -5,8 +13,8 @@ services:
       POSTGRES_USER: casesaathi
       POSTGRES_PASSWORD: casesaathi
       POSTGRES_DB: casesaathi
-    ports:
-      - "5432:5432"
+    # Not published on the host (the app reaches it inside Docker). To open it, e.g. for a database tool, add to a
+    # docker-compose.override.yml:   services: { db: { ports: ["127.0.0.1:5433:5432"] } }
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -23,13 +31,47 @@ services:
       DATABASE_URL: postgresql+asyncpg://casesaathi:casesaathi@db:5432/casesaathi
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      # Starting choice until one is made in the app: auto (cloud with keys, else this computer when set up, else
+      # Demo) | cloud | local | demo.
+      AI_MODE: ${AI_MODE:-auto}
+      # Models tried in order (the first that is not overloaded or out of quota answers).
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
+      GEMINI_FALLBACK_MODELS: ${GEMINI_FALLBACK_MODELS:-gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-3.5-flash}
       JWT_SECRET: ${JWT_SECRET:-casesaathi-demo-secret-key-change-in-production}
       STORAGE_PATH: /app/storage
+      # On-device engines. Docker Desktop's Model Runner answers inside containers at this address; another
+      # OpenAI-compatible runner works too (e.g. a native Ollama: http://host.docker.internal:11434/v1, with its
+      # own model names; its models are installed with Ollama's tools).
+      LOCAL_LLM_URL: ${LOCAL_LLM_URL:-http://model-runner.docker.internal/engines/v1}
+      # Gemma 4 E4B (Apache 2.0): writing, answers, summaries, translation in Indian languages.
+      LOCAL_LLM_MODEL: ${LOCAL_LLM_MODEL:-hf.co/unsloth/gemma-4-e4b-it-gguf:q4_k_m}
+      # EmbeddingGemma 300M: multilingual search (768-dimension vectors, the same columns as the cloud ones).
+      LOCAL_EMBEDDING_MODEL: ${LOCAL_EMBEDDING_MODEL:-hf.co/ggml-org/embeddinggemma-300m-gguf}
+      LOCAL_SPEECH_URL: http://speech:9000
+      LOCAL_OCR: "true"
     volumes:
       - casesaathi_storage:/app/storage
     depends_on:
       db:
         condition: service_healthy
+      speech:
+        condition: service_started
+    restart: on-failure
+
+  # Speech to text on this computer: AI4Bharat IndicConformer (22 Indian languages) and Parakeet (English).
+  # Language packs (about 140 MB each) download once, when "This computer" is set up or a language is first used.
+  speech:
+    build: ./speech
+    environment:
+      PRELOAD_LANGUAGES: ${SPEECH_PRELOAD_LANGUAGES:-}
+      DEFAULT_LANGUAGE: ${SPEECH_DEFAULT_LANGUAGE:-hi}
+    volumes:
+      - speech_models:/models
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
     restart: on-failure
 
   frontend:
@@ -45,3 +87,4 @@ services:
 volumes:
   pgdata:
   casesaathi_storage:
+  speech_models:

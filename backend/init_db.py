@@ -77,6 +77,48 @@ async def create_tables() -> None:
             )
         )
 
+        # ── Multilingual + features columns (idempotent; added by the features work) ──
+        for stmt in (
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS reading_language VARCHAR(10)",
+            "ALTER TABLE handovers ADD COLUMN IF NOT EXISTS language VARCHAR(10)",
+            "ALTER TABLE handovers ADD COLUMN IF NOT EXISTS released_package JSON",
+            "ALTER TABLE handovers ADD COLUMN IF NOT EXISTS compiled JSON",
+            "ALTER TABLE handovers ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ",
+            "ALTER TABLE client_updates ADD COLUMN IF NOT EXISTS sent_at TIMESTAMPTZ",
+            "ALTER TABLE client_updates ADD COLUMN IF NOT EXISTS sent_by UUID",
+            "ALTER TABLE client_updates ADD COLUMN IF NOT EXISTS sent_via VARCHAR(20)",
+            "ALTER TABLE documents ALTER COLUMN file_type TYPE VARCHAR(150)",
+            "ALTER TABLE documents ADD COLUMN IF NOT EXISTS ocr_status VARCHAR(20)",
+            "ALTER TABLE documents ADD COLUMN IF NOT EXISTS text_language VARCHAR(10)",
+        ):
+            await conn.execute(text(stmt))
+
+    # ── Document engine columns on generated_documents (idempotent; documents work) ──
+    async with engine.begin() as conn:
+        for stmt in (
+            "ALTER TABLE generated_documents ADD COLUMN IF NOT EXISTS ir JSON",
+            "ALTER TABLE generated_documents ADD COLUMN IF NOT EXISTS template_id UUID REFERENCES document_templates(id) ON DELETE SET NULL",
+            "ALTER TABLE generated_documents ADD COLUMN IF NOT EXISTS language VARCHAR(10) DEFAULT 'en'",
+            "ALTER TABLE generated_documents ADD COLUMN IF NOT EXISTS version INTEGER DEFAULT 1",
+            "ALTER TABLE generated_documents ADD COLUMN IF NOT EXISTS translated_from_id UUID REFERENCES generated_documents(id) ON DELETE SET NULL",
+            "ALTER TABLE generated_documents ADD COLUMN IF NOT EXISTS finalized_by UUID REFERENCES users(id)",
+            "ALTER TABLE generated_documents ADD COLUMN IF NOT EXISTS finalized_at TIMESTAMPTZ",
+            "ALTER TABLE generated_documents ADD COLUMN IF NOT EXISTS generation_meta JSON",
+            "ALTER TABLE generated_documents ADD COLUMN IF NOT EXISTS updated_by UUID REFERENCES users(id) ON DELETE SET NULL",
+            "ALTER TABLE document_templates ADD COLUMN IF NOT EXISTS is_default BOOLEAN DEFAULT false",
+            "ALTER TABLE document_templates ADD COLUMN IF NOT EXISTS default_court VARCHAR(255)",
+            # at most one default format per (document type, court)
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_document_templates_default ON document_templates "
+            "(doc_type, (lower(coalesce(default_court, '')))) WHERE is_default",
+        ):
+            await conn.execute(text(stmt))
+
+    # ── Records & history: columns, audit guards, integrity indexes (idempotent; history work) ──
+    from services.db_guards import apply_history_migrations
+
+    async with engine.begin() as conn:
+        await apply_history_migrations(conn)
+
     print("✓ Database tables created (pgvector enabled)")
 
 
@@ -85,8 +127,29 @@ async def seed_data() -> None:
     from database import async_session_factory
     from seed import run_seed
 
-    async with async_session_factory() as session:
-        await run_seed(session)
+    try:
+        async with async_session_factory() as session:
+            await run_seed(session)
+    except Exception as exc:  # a bad sample row must not keep the whole service in a restart loop
+        print(f"  ! Sample data not fully seeded: {type(exc).__name__}: {exc}")
+
+    # Sample court formats (affidavit, legal notice, vakalatnama) so templates work out of the box.
+    try:
+        from seed_templates import run_seed_templates
+
+        async with async_session_factory() as session:
+            await run_seed_templates(session)
+    except Exception as exc:  # never block startup on optional sample data
+        print(f"  ! Sample court formats not seeded: {type(exc).__name__}: {exc}")
+
+    # Sample change history (edits, a rejection with a reason, a restore) so history screens aren't empty.
+    try:
+        from seed_history import seed_history
+
+        async with async_session_factory() as session:
+            await seed_history(session)
+    except Exception as exc:  # never block startup on optional sample data
+        print(f"  ! Sample history not seeded: {type(exc).__name__}: {exc}")
 
     print("✓ Seed data loaded")
 
@@ -114,6 +177,7 @@ if __name__ == "__main__":
     asyncio.run(init())
 
     # Phase 2: Start the FastAPI server
+    import os
     import uvicorn
     uvicorn.run(
         "main:app",
@@ -121,4 +185,7 @@ if __name__ == "__main__":
         port=8000,
         log_level="info",
         access_log=True,
+        # The standard asyncio loop: uvloop builds crashed the process intermittently (SIGSEGV)
+        # under repeated case deletes. Set UVICORN_LOOP=uvloop to opt back in.
+        loop=os.getenv("UVICORN_LOOP", "asyncio"),
     )

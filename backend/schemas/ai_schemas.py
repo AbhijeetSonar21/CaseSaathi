@@ -10,7 +10,23 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr
+
+
+class AIOutput(BaseModel):
+    """Base of every generated record. `degraded` is True when live mode was on but the content had to be
+    prepared directly from the records (the model was unavailable). It is not part of the JSON schema sent to
+    the model and not part of the serialised output; callers read it to tell the user "basic draft"."""
+
+    _degraded: bool = PrivateAttr(default=False)
+
+    @property
+    def degraded(self) -> bool:
+        return self._degraded
+
+    def mark_degraded(self, value: bool = True):
+        self._degraded = value
+        return self
 
 
 # ═══════════════════════════════════════════════════════
@@ -55,12 +71,13 @@ class ExtractedDate(BaseModel):
     is_approximate: bool = Field(
         description="True if the date is approximate or ambiguous"
     )
-    source_segment_id: str = Field(
-        description="ID of the transcript segment this date was mentioned in"
+    source_segment_id: Optional[str] = Field(
+        default=None,
+        description="ID of the transcript segment this date was mentioned in (empty if none)",
     )
 
 
-class CaseBriefExtraction(BaseModel):
+class CaseBriefExtraction(AIOutput):
     """
     Complete structured extraction from a consultation transcript.
     Used as Gemini response_schema for case brief generation.
@@ -96,7 +113,7 @@ class CaseBriefExtraction(BaseModel):
 #  HEARING UPDATE EXTRACTION  (from post-hearing dictation)
 # ═══════════════════════════════════════════════════════
 
-class HearingUpdateExtraction(BaseModel):
+class HearingUpdateExtraction(AIOutput):
     """
     Structured extraction from a post-hearing dictation or update entry.
     """
@@ -124,7 +141,7 @@ class HearingUpdateExtraction(BaseModel):
 #  VOICE COMMAND EXTRACTION  (from global voice bar)
 # ═══════════════════════════════════════════════════════
 
-class VoiceCommandExtraction(BaseModel):
+class VoiceCommandExtraction(AIOutput):
     """
     Parsed intent from a natural-language voice command.
     E.g., 'Remind me to collect the 7/12 extract for the Patil case by Friday'
@@ -153,8 +170,8 @@ class VoiceCommandExtraction(BaseModel):
 class Citation(BaseModel):
     """A citation linking an answer to its source material."""
 
-    source_type: Literal["transcript", "document"] = Field(
-        description="Whether the source is a transcript segment or an uploaded document"
+    source_type: str = Field(
+        description="Kind of record: transcript, document, hearing, fact, task, summary, timeline, case, handover or client_update"
     )
     source_label: str = Field(
         description="Human-readable label (e.g., 'Session #1', 'Sale_Deed.pdf')"
@@ -167,7 +184,7 @@ class Citation(BaseModel):
     )
 
 
-class GroundedQAResponse(BaseModel):
+class GroundedQAResponse(AIOutput):
     """
     Answer to a case-specific question, strictly grounded in case records.
     If no matching record is found, answer MUST be:
@@ -192,7 +209,7 @@ class GroundedQAResponse(BaseModel):
 #  CLIENT UPDATE SCHEMA  (for regional-language updates)
 # ═══════════════════════════════════════════════════════
 
-class ClientUpdateGeneration(BaseModel):
+class ClientUpdateGeneration(AIOutput):
     """
     Plain-language case update for the client in their preferred language.
     Uses ONLY advocate-verified facts.
@@ -213,7 +230,7 @@ class ClientUpdateGeneration(BaseModel):
 #  HANDOVER COMPILATION SCHEMA
 # ═══════════════════════════════════════════════════════
 
-class HandoverCompilation(BaseModel):
+class HandoverCompilation(AIOutput):
     """Compiled handover package for case transfer between advocates."""
 
     case_background: str = Field(
@@ -240,7 +257,7 @@ class HandoverCompilation(BaseModel):
 #  STEP 2: COHERENT CASE SUMMARY  (Review & Approve First)
 # ═══════════════════════════════════════════════════════
 
-class CoherentCaseSummary(BaseModel):
+class CoherentCaseSummary(AIOutput):
     """
     Coherent narrative legal case summary generated immediately after voice input.
     The lawyer reviews, edits, and confirms this summary BEFORE structured extraction.
@@ -293,15 +310,15 @@ class SnapshotItem(BaseModel):
             "or is missing information requiring confirmation"
         )
     )
-    source_segment_id: str = Field(
-        default="seg_01",
-        description="Primary source segment ID where mentioned (if applicable)",
+    source_segment_id: Optional[str] = Field(
+        default=None,
+        description="Segment ID the item comes from. Leave empty when no transcript line supports it; never guess.",
     )
-    start_time: float = Field(default=0.0)
-    end_time: float = Field(default=0.0)
+    start_time: Optional[float] = Field(default=None, description="Start (seconds) of the supporting line, if any")
+    end_time: Optional[float] = Field(default=None, description="End (seconds) of the supporting line, if any")
 
 
-class CaseSnapshotExtraction(BaseModel):
+class CaseSnapshotExtraction(AIOutput):
     """
     Complete 12-section legal case snapshot generated AFTER the lawyer approves the summary.
     """
@@ -343,37 +360,4 @@ class CaseSnapshotExtraction(BaseModel):
     )
     suggested_tasks: list[str] = Field(
         description="Actionable next tasks suggested by AI"
-    )
-
-
-# ═══════════════════════════════════════════════════════
-#  STEP 5: LEGAL DOCUMENT GENERATION
-# ═══════════════════════════════════════════════════════
-
-LegalDocType = Literal[
-    "case_brief",
-    "case_summary",
-    "consultation_notes",
-    "legal_notice",
-    "affidavit_draft",
-    "petition_draft",
-    "chronology_of_events",
-    "preparation_notes",
-]
-
-
-class LegalDocumentDraft(BaseModel):
-    """Properly formatted Indian legal document draft generated from approved case records."""
-
-    doc_type: LegalDocType = Field(description="Type of legal document generated")
-    title: str = Field(description="Formal legal title of the document")
-    formatted_content: str = Field(
-        description=(
-            "Complete, properly formatted Indian legal document using standard headings, "
-            "cause title/notice header where appropriate, numbered paragraphs, and "
-            "[TO BE FILLED / CONFIRM] placeholders for any missing details"
-        )
-    )
-    missing_placeholders: list[str] = Field(
-        description="Details the lawyer should fill in or verify before finalizing"
     )

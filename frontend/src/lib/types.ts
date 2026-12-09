@@ -7,16 +7,26 @@ export interface UserProfile {
   full_name: string;
   role: UserRole;
   preferred_language: string;
+  /** Language the user prefers to READ case content in (falls back to preferred_language). */
+  reading_language?: string;
+  /** Workspace connection flags from /api/auth/me ("mock" when that capability is simulated). */
+  speech_provider?: string;
+  llm_provider?: string;
+  demo_mode?: boolean;
+  /** Every engine runs on this computer: nothing is sent to an outside service. */
+  on_device?: boolean;
+  /** Online engines first; this computer takes over when they are busy or out of quota. */
+  on_device_backup?: boolean;
 }
 
 export interface SystemStatus {
   status: string;
   app: string;
   demo_mode: boolean;
-  speech_provider: string;
-  llm_provider: string;
-  has_sarvam: boolean;
-  has_gemini: boolean;
+  speech_provider?: string;
+  llm_provider?: string;
+  has_sarvam?: boolean;
+  has_gemini?: boolean;
 }
 
 export interface ClientInfo {
@@ -52,8 +62,19 @@ export interface CaseSummary {
   client?: ClientInfo | null;
   stats: CaseStats;
   missing_documents: string[];
+  /** Documents ticked off the list to collect (received, or not needed), newest last. */
+  documents_collected?: CollectedDocument[];
   follow_up_questions: string[];
   latest_brief_summary?: string | null;
+}
+
+export interface CollectedDocument {
+  item: string;
+  status: "received" | "not_needed";
+  document_id?: string | null;
+  document_name?: string | null;
+  by_name?: string | null;
+  at?: string | null;
 }
 
 export interface CaseParticipantInfo {
@@ -83,6 +104,8 @@ export interface SnapshotItem {
   source_segment_id?: string;
   start_time?: number;
   end_time?: number;
+  /** Set when a document flagged missing has been ticked off. */
+  resolution?: { status: "received" | "not_needed"; document_name?: string | null } | null;
 }
 
 export interface CaseSnapshotData {
@@ -255,6 +278,14 @@ export interface DocumentItem {
   extracted_text_preview: string;
   chunks_count: number;
   created_at?: string | null;
+  /** "text" read from the file, "ocr" read from a picture or scan, "placeholder" could not be read. */
+  ocr_status?: "text" | "ocr" | "placeholder" | null;
+  /** Main language of the text (registry code), when known. */
+  text_language?: string | null;
+  uploaded_by?: string | null;
+  uploaded_by_name?: string | null;
+  /** A short plain sentence when something needs attention (e.g. the text couldn't be read). */
+  notice?: string | null;
 }
 
 export interface CitationItem {
@@ -315,10 +346,28 @@ export interface ClientUpdateItem {
   ai_label: string;
 }
 
+export type VoiceCommandIntent =
+  | "create_task"
+  | "set_reminder"
+  | "add_hearing"
+  | "open_case"
+  | "create_case"
+  | "ask_question"
+  | "translate"
+  | "unknown";
+
+export interface VoiceCommandCandidate {
+  id: string;
+  case_number: string;
+  title: string;
+  client_name?: string | null;
+  reason?: string | null;
+}
+
 export interface VoiceCommandPreview {
   ai_label: string;
   provider: string;
-  intent: "create_task" | "set_reminder" | "unknown";
+  intent: VoiceCommandIntent;
   case_query?: string | null;
   matched_case_id?: string | null;
   matched_case_title?: string | null;
@@ -327,6 +376,22 @@ export interface VoiceCommandPreview {
   due_date?: string | null;
   ist_reference_date: string;
   available_cases: { id: string; case_number: string; title: string; client_name: string }[];
+  /** Ranked possible cases when the match is ambiguous (never silently pick one). */
+  candidates?: VoiceCommandCandidate[];
+  priority?: "low" | "medium" | "high" | null;
+  /** add_hearing */
+  hearing_date?: string | null;
+  hearing_purpose?: string | null;
+  /** ask_question */
+  question?: string | null;
+  /** translate */
+  target_language?: string | null;
+  entity_type?: string | null;
+  /** create_case: prefilled fields from the spoken request */
+  case_fields?: Record<string, { value: string | null; evidence?: string | null; confidence?: "clear" | "check" } | string | null> | null;
+  /** Plain-language explanation shown when nothing actionable was understood. */
+  message?: string | null;
+  original_text?: string | null;
 }
 
 export interface AuditLogItem {

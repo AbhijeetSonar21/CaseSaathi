@@ -56,7 +56,9 @@ class ConsultationType(str, enum.Enum):
 class ConsultationStatus(str, enum.Enum):
     RECORDING = "recording"
     PROCESSING = "processing"
-    COMPLETED = "completed"
+    COMPLETED = "completed"  # "ready": the draft summary exists
+    FAILED = "failed"  # summary could not be prepared; transcript is safe; retry allowed
+    ABANDONED = "abandoned"  # cancelled before capture, or ended with nothing captured
 
 
 class ConsentStatus(str, enum.Enum):
@@ -140,6 +142,8 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[UserRole] = mapped_column(Enum(UserRole), nullable=False)
     preferred_language: Mapped[str] = mapped_column(String(10), default="en")
+    # Language the user reads case content in (translations are shown in it). Falls back to preferred_language.
+    reading_language: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -313,6 +317,16 @@ class Consultation(Base):
         DateTime(timezone=True), nullable=True
     )
     audio_path: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    # Plain-language reason when status is failed / abandoned.
+    processing_error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # When the current summary run started (used to detect and recover runs that were interrupted).
+    processing_started_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # Persisted "off the record" pause so a reconnect cannot silently resume capture.
+    off_the_record: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -421,11 +435,17 @@ class CaseFact(Base):
     brief_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("briefs.id"), nullable=True
     )
+    # The consultation the fact was taken from. Together with source_segment_id this
+    # identifies exactly one transcript line (segment ids repeat across consultations).
+    consultation_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("consultations.id", ondelete="SET NULL"), nullable=True
+    )
     category: Mapped[FactCategory] = mapped_column(Enum(FactCategory), nullable=False)
     statement: Mapped[str] = mapped_column(Text, nullable=False)
-    source_segment_id: Mapped[str] = mapped_column(String(50), nullable=False)
-    start_time: Mapped[float] = mapped_column(Float, nullable=False)
-    end_time: Mapped[float] = mapped_column(Float, nullable=False)
+    # NULL when the fact has no transcript source (typed in by a person, or not found in the transcript).
+    source_segment_id: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    start_time: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    end_time: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     confidence: Mapped[ConfidenceLevel] = mapped_column(
         Enum(ConfidenceLevel), default=ConfidenceLevel.MEDIUM
     )
@@ -468,9 +488,12 @@ class TimelineEvent(Base):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     is_approximate: Mapped[bool] = mapped_column(Boolean, default=False)
     source_segment_id: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    consultation_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("consultations.id", ondelete="SET NULL"), nullable=True
+    )
     source_type: Mapped[str] = mapped_column(
         String(50), default="consultation"
-    )  # consultation, hearing, manual
+    )  # consultation, hearing, manual, candidate
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -517,12 +540,17 @@ class Document(Base):
     )
     filename: Mapped[str] = mapped_column(String(255), nullable=False)
     file_path: Mapped[str] = mapped_column(String(500), nullable=False)
-    file_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    file_type: Mapped[str] = mapped_column(String(150), nullable=False)
     file_size: Mapped[int] = mapped_column(Integer, nullable=False)
     uploaded_by: Mapped[uuid.UUID] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("users.id"), nullable=False
     )
     extracted_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # How the text was obtained: "text" (digital text), "ocr" (read from an image/scan),
+    # "placeholder" (could not be read; no text is invented), None for older rows.
+    ocr_status: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    # Main language of the extracted text (registry code).
+    text_language: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -608,7 +636,14 @@ class Handover(Base):
         PgUUID(as_uuid=True), ForeignKey("users.id"), nullable=True
     )
     senior_instructions: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Language the senior wrote senior_instructions in (readers get it translated on request / automatically).
+    language: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
     case_background: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # The full compilation (critical notes, pending items, key parties) as generated, and the case package
+    # frozen at the moment of release, so the junior reads what the senior released, not a moving target.
+    compiled: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    released_package: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     status: Mapped[HandoverStatus] = mapped_column(
         Enum(HandoverStatus), default=HandoverStatus.DRAFT
     )
@@ -646,6 +681,14 @@ class ClientUpdate(Base):
     approved_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    sent_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+    # How it was shared: whatsapp | copy | email | other
+    sent_via: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -663,8 +706,10 @@ class AuditLog(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("users.id"), nullable=False
     )
+    # SET NULL (not CASCADE): audit rows outlive a permanently deleted case; the database
+    # stamps the case number/title into details.case_ref before the link is cleared.
     case_id: Mapped[Optional[uuid.UUID]] = mapped_column(
-        PgUUID(as_uuid=True), ForeignKey("cases.id"), nullable=True
+        PgUUID(as_uuid=True), ForeignKey("cases.id", ondelete="SET NULL"), nullable=True
     )
     action: Mapped[str] = mapped_column(String(100), nullable=False)
     details: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
@@ -704,5 +749,207 @@ class GeneratedDocument(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
+    # ── Document engine (services/documents) ──────────────────────────────
+    # Typed document IR (schema-versioned JSON). `content` stays populated as a plain-text
+    # rendering of it for backward compatibility. NULL for legacy rows (built lazily from content).
+    # deferred: a case load must not drag every draft's full IR along; queries that need it use undefer().
+    ir: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True, deferred=True)
+    template_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("document_templates.id", ondelete="SET NULL"), nullable=True
+    )
+    language: Mapped[str] = mapped_column(String(10), default="en", server_default="en")
+    # Latest record_versions.version for this draft; the optimistic-concurrency token for edits.
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    translated_from_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("generated_documents.id", ondelete="SET NULL"), nullable=True
+    )
+    finalized_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+    finalized_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    generation_meta: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    # Who saved the latest version (NULL on drafts older than this column: shown as the creator).
+    updated_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
     # Relationships
     case: Mapped["Case"] = relationship(back_populates="generated_documents")
+
+
+class DocumentTemplate(Base):
+    """A court format uploaded by the firm (Word or PDF) plus the spec extracted from it.
+
+    The original file lives in storage (`templates/<id>/<filename>`); `spec` is the format
+    spec the advocate reviews (page, margins, fonts, spacing, placeholders, sections).
+    """
+
+    __tablename__ = "document_templates"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    doc_type: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    language: Mapped[str] = mapped_column(String(10), default="en", server_default="en")
+    source_format: Mapped[str] = mapped_column(String(10), nullable=False)  # docx | pdf
+    original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    file_path: Mapped[str] = mapped_column(String(500), nullable=False)
+    file_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    spec: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="needs_review", server_default="needs_review")  # needs_review | ready
+    is_sample: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    sample_key: Mapped[Optional[str]] = mapped_column(String(60), nullable=True, unique=True)
+    # The firm's default format for `doc_type` (and, optionally, for one court). At most one per (doc_type, court).
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    default_court: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    created_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class RecordVersion(Base):
+    """Append-only change history for every user-editable record.
+
+    One row per change to a fact, consultation summary, snapshot, legal draft,
+    handover, client update, task, hearing, case details, transcript segment, …
+    `data` is the full user-facing state AFTER the change, so any version can be
+    shown, compared or restored without replaying deltas. Written through
+    services/versioning.record_version(); never updated or deleted by the app
+    (rows go only when the whole case is permanently deleted).
+    """
+
+    __tablename__ = "record_versions"
+    __table_args__ = (
+        Index("ix_record_versions_entity", "entity_type", "entity_id", "version"),
+        Index("ix_record_versions_case_time", "case_id", "created_at"),
+        Index("ux_record_versions_entity_version", "entity_type", "entity_id", "version", unique=True),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    case_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("cases.id", ondelete="CASCADE"), nullable=False
+    )
+    entity_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    entity_id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    # created | edited | verified | rejected | approved | released | acknowledged |
+    # finalized | status_changed | regenerated | translated | restored | deleted
+    action: Mapped[str] = mapped_column(String(40), nullable=False)
+    # manual | voice | ai | selection_edit | restore | system | import
+    source: Mapped[str] = mapped_column(String(30), nullable=False, default="manual")
+    actor_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    actor_name: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    data: Mapped[dict] = mapped_column(JSON, nullable=False)
+    changed_fields: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Extra context shown in the history UI: consultation date, restored_from_version,
+    # bulk action flag, status reset reason, ...
+    meta: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class ContentTranslation(Base):
+    """Cache of verified translations so re-viewing translated content is instant.
+
+    Keyed by the SHA-256 of the (normalised) source text plus language pair, mode and
+    engine version. The source text itself is NOT stored (the hash is enough to look it up),
+    only the translation. Only translations that passed number/section verification are cached.
+    """
+
+    __tablename__ = "content_translations"
+    __table_args__ = (
+        Index(
+            "uq_content_translation_key",
+            "text_hash", "source_lang", "target_lang", "mode", "engine_version",
+            unique=True,
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    text_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_lang: Mapped[str] = mapped_column(String(10), nullable=False)
+    target_lang: Mapped[str] = mapped_column(String(10), nullable=False)
+    mode: Mapped[str] = mapped_column(String(20), nullable=False, default="formal")
+    engine_version: Mapped[str] = mapped_column(String(20), nullable=False)
+    engine: Mapped[str] = mapped_column(String(60), nullable=False)
+    translated_text: Mapped[str] = mapped_column(Text, nullable=False)
+    hits: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    last_used_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class CasePassage(Base):
+    """
+    One searchable passage of one case: a transcript line, a document page chunk, or a structured record
+    (hearing, verified fact, task, confirmed summary, handover, ...). This is the ONLY table the case search reads.
+
+    Every row carries `case_id`, and every query filters on it, so a passage can never be returned for another
+    case. `embedding_model` stamps the vector space the row was embedded in: vectors are only compared with a
+    query embedded by the same model, and rows with a stale stamp are re-embedded by `services.retrieval.sync_case`.
+    Rows are derived data and are rebuilt from the source records (diffed by `content_hash`).
+    """
+
+    __tablename__ = "case_passages"
+    __table_args__ = (
+        Index("ix_case_passages_case", "case_id"),
+        Index("ux_case_passages_key", "case_id", "source_key", unique=True),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    case_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("cases.id", ondelete="CASCADE"), nullable=False
+    )
+    # transcript | document | hearing | fact | task | summary | timeline | case | handover | client_update
+    source_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    source_id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), nullable=False)  # the record the passage came from
+    source_key: Mapped[str] = mapped_column(String(160), nullable=False)  # stable per passage, used to diff on sync
+    source_label: Mapped[str] = mapped_column(String(255), nullable=False)  # "Session #2", "Sale_Deed.pdf", "Hearing 2 Nov 2026"
+    location: Mapped[str] = mapped_column(String(60), nullable=False)  # "02:15" or "p.3" or ""
+    page: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    start_time: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    end_time: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    ord: Mapped[int] = mapped_column(Integer, nullable=False, default=0)  # order inside the source (for neighbours)
+    speaker: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    language: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    record_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    text: Mapped[str] = mapped_column(Text, nullable=False)  # verbatim, what a citation quotes
+    text_en: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # English rendering when `text` is not English
+    search_text: Mapped[str] = mapped_column(Text, nullable=False)  # context prefix + text (+ English); embedded and indexed
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    audience: Mapped[str] = mapped_column(String(20), nullable=False, default="all")  # all | senior (draft handovers)
+    embedding = mapped_column(Vector(768), nullable=True)
+    embedding_model: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class AppSetting(Base):
+    """Workspace-wide settings changed from the app (e.g. where the assistant runs). One row per key."""
+
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(String(200), nullable=False)
+    updated_by: Mapped[Optional[uuid.UUID]] = mapped_column(PgUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

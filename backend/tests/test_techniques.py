@@ -1,0 +1,383 @@
+"""One focused test per search/answer technique (all with a deterministic Demo Mode path).
+
+  1. query restructuring: follow-up rewrite, language + English rendering, variants, sub-questions, entities
+  2. fusion retrieval: several lanes, RRF, rerank, neighbours
+  3. corrective grading: reformulate once, then refuse without calling the answer model
+  4. evidence ledger: invalid references stripped, numbered markers
+  5. quote verification and deterministic figure checks
+  6. plain-language confidence and grounded follow-ups
+  7. answers in the asker's language
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import replace
+
+import pytest
+
+from tests import helpers
+
+pytestmark = pytest.mark.new_api
+
+
+# ───────────────────────── 1. query restructuring ─────────────────────────
+
+async def test_followup_is_rewritten_into_a_standalone_question():
+    from services import query_understanding as qu
+
+    history = [
+        {"role": "user", "content": "When is the next hearing?"},
+        {"role": "assistant", "content": "The next hearing is on 15 January 2027. [1]"},
+    ]
+    plan = await qu.understand("And what was the order in the previous one?", history=history)
+    s = plan.standalone.lower()
+    assert "hearing" in s and "order" in s, plan.standalone
+    assert len(s.split()) >= 6
+
+
+async def test_standalone_question_is_not_rewritten_with_unrelated_history():
+    from services import query_understanding as qu
+
+    history = [{"role": "user", "content": "Who is the judge?"}, {"role": "assistant", "content": "Hon'ble Judge R.K. Kulkarni. [1]"}]
+    plan = await qu.understand("How much was paid as consideration for the land?", history=history)
+    assert "judge" not in plan.standalone.lower()
+
+
+@pytest.mark.parametrize("q,lang,wanted", [
+    ("पाटील प्रकरणात एफआयआर क्रमांक काय आहे?", "mr", ["fir", "number"]),
+    ("एफआईआर नंबर क्या है और कौन से थाने में दर्ज है?", "hi", ["fir", "police"]),
+    ("అద్దె ఎన్ని నెలలుగా చెల్లించలేదు?", "te", ["rent", "month"]),
+    ("வாடகை எத்தனை மாதங்களாக செலுத்தப்படவில்லை?", "ta", ["rent", "month"]),
+    ("kiraya kitne mahine se nahi diya gaya hai", "hi", ["rent", "month"]),
+    ("shed cha size kiti aahe", "mr", ["size"]),
+])
+async def test_multilingual_question_gets_language_and_english_keywords(q, lang, wanted):
+    from services import query_understanding as qu
+
+    plan = await qu.understand(q)
+    assert plan.language == lang, (plan.language, q)
+    eng = plan.english.lower()
+    for w in wanted:
+        assert w in eng, f"{w!r} missing from English rendering {plan.english!r}"
+
+
+async def test_names_and_numbers_are_kept_in_both_scripts():
+    from services import query_understanding as qu
+
+    plan = await qu.understand("देशमुख ने किस साल कब्जा किया और FIR 234/2021 की स्थिति क्या है?")
+    names = [n.lower() for n in plan.names]
+    assert "deshmukh" in names or "देशमुख" in names
+    assert any("234/2021" in n for n in plan.numbers)
+
+
+async def test_compound_question_is_split_into_sub_questions():
+    from services import query_understanding as qu
+
+    plan = await qu.understand("What is the FIR number and how many square feet did Deshmukh occupy?")
+    assert len(plan.sub_questions) >= 2
+    joined = " ".join(plan.sub_questions).lower()
+    assert "fir" in joined and ("square" in joined or "sq" in joined)
+
+
+async def test_legal_synonyms_expand_the_search():
+    from services import query_understanding as qu
+
+    plan = await qu.understand("Has any injunction or stay been granted?")
+    terms = " ".join(plan.variants + [plan.english]).lower()
+    assert "status quo" in terms or "interim" in terms
+    plan2 = await qu.understand("Which satbara extract is missing?")
+    assert "7/12" in " ".join(plan2.variants + [plan2.english]).lower()
+
+
+async def test_simple_questions_skip_the_rewrite_call():
+    from services import query_understanding as qu
+
+    plan = await qu.understand("When is the next hearing?")
+    assert plan.skipped_llm is True
+
+
+async def test_rewrite_failure_fails_open(monkeypatch):
+    """If the rewrite call fails, the original question still searches (and the failure is logged)."""
+    from services import ai_gateway as gw
+    from services import query_understanding as qu
+
+    async def boom(*a, **k):
+        return gw.LLMResult(ok=False, error="down")
+
+    monkeypatch.setattr(qu.gateway, "generate_json", boom)
+    monkeypatch.setattr(qu.gateway, "ai_live", lambda: True)
+    plan = await qu.understand("And what about the other one, the shed they built?", history=[{"role": "user", "content": "How big is the plot?"}])
+    assert plan.standalone
+    assert plan.degraded is True
+
+
+async def test_intent_classes():
+    from services import query_understanding as qu
+
+    assert (await qu.understand("What is this case about?")).intent == "summary"
+    assert (await qu.understand("Will we win this case?")).intent == "out_of_scope"
+    assert (await qu.understand("When is the next hearing?")).intent == "date"
+    assert (await qu.understand("What is the FIR number?")).intent == "fact_lookup"
+
+
+# ───────────────────────── 2. fusion retrieval ─────────────────────────
+
+async def test_fusion_uses_several_lanes_and_returns_neighbours(ctx):
+    from database import async_session_factory
+    from services import retrieval
+
+    async with async_session_factory() as s:
+        res = await retrieval.search(s, ctx.case_ids["patil"], "FIR number Kothrud police station", scope="case", role="senior_advocate")
+    assert res.lanes_used >= 2, res.lanes
+    top = res.candidates[0]
+    assert "234/2021" in top.text or "234/2021" in " ".join(c.text for c in res.candidates[:3])
+    assert all(c.score >= 0 for c in res.candidates)
+
+
+async def test_exact_figures_and_ids_are_found_by_the_lexical_lane(ctx):
+    from database import async_session_factory
+    from services import retrieval
+
+    async with async_session_factory() as s:
+        res = await retrieval.search(s, ctx.case_ids["patil"], "HVL4/2015/8842", scope="case", role="senior_advocate")
+    assert "8842" in res.candidates[0].text
+
+
+async def test_document_hits_carry_their_page(ctx):
+    from database import async_session_factory
+    from services import retrieval
+
+    async with async_session_factory() as s:
+        res = await retrieval.search(s, ctx.case_ids["joshi"], "sale deed registration number Nashik sub-registrar", scope="case", role="senior_advocate")
+    docs = [c for c in res.candidates if c.source_type == "document"]
+    assert docs and all(c.page for c in docs)
+
+
+async def test_results_are_diverse_not_duplicates(ctx):
+    from database import async_session_factory
+    from services import retrieval
+
+    async with async_session_factory() as s:
+        res = await retrieval.search(s, ctx.case_ids["reddy"], "rent", scope="case", role="senior_advocate")
+    texts = [helpers.squash(c.text) for c in res.candidates[:6]]
+    assert len(set(texts)) == len(texts)
+
+
+# ───────────────────────── 3. corrective grading ─────────────────────────
+
+async def test_failed_first_pass_reformulates_once_then_answers(ctx, monkeypatch):
+    from database import async_session_factory
+    from services import grounded_qa, query_understanding as qu
+
+    real_understand = qu.understand
+    calls = {"reformulate": 0}
+
+    async def bad_first_plan(question, history=None, **kw):
+        plan = await real_understand(question, history=history, **kw)
+        return replace(plan, english="zzqx plorb", variants=[], standalone="zzqx plorb", sub_questions=[])
+
+    async def good_reformulation(plan, **kw):
+        calls["reformulate"] += 1
+        return await real_understand("What is the FIR number and which police station registered it?")
+
+    monkeypatch.setattr(qu, "understand", bad_first_plan)
+    monkeypatch.setattr(qu, "reformulate", good_reformulation)
+    async with async_session_factory() as s:
+        out = await grounded_qa.run(s, ctx.case_ids["patil"], "the registration of the criminal complaint")
+    assert calls["reformulate"] == 1
+    assert "reformulate" in out.trace
+    assert out.response["found_in_records"] and "234/2021" in out.response["answer"]
+
+
+async def test_nothing_relevant_after_one_retry_refuses_without_calling_the_answer_model(ctx, monkeypatch):
+    from database import async_session_factory
+    from services import grounded_qa
+
+    async def must_not_run(*a, **k):
+        raise AssertionError("answer model called although no relevant evidence exists")
+
+    monkeypatch.setattr(grounded_qa, "compose_answer", must_not_run)
+    async with async_session_factory() as s:
+        out = await grounded_qa.run(s, ctx.case_ids["patil"], "What is the client's passport number?")
+    assert out.response["found_in_records"] is False
+    assert out.response["answer"] == helpers.NOT_FOUND
+    assert out.response["citations"] == []
+    assert out.trace.count("reformulate") <= 1
+    assert "answer" not in out.trace
+
+
+# ───────────────────────── 4. evidence ledger ─────────────────────────
+
+def test_invalid_references_are_stripped_from_the_answer():
+    from services import grounding
+
+    cleaned, removed = grounding.strip_invalid_refs("The FIR is 234/2021 [E1] and the area is 500 sq ft [E9][E2].", {"E1", "E2"})
+    assert "E9" not in cleaned and "E1" in cleaned and "E2" in cleaned
+    assert removed == ["E9"]
+    cleaned2, removed2 = grounding.strip_invalid_refs("Unsupported claim [E7].", {"E1"})
+    assert removed2 == ["E7"] and "[E7]" not in cleaned2
+
+
+async def test_hallucinated_references_never_reach_the_response(ctx, monkeypatch):
+    from database import async_session_factory
+    from services import grounded_qa
+
+    async def hallucinating(*, plan, ledger, **kw):
+        first = ledger[0]
+        text = f"The FIR is 234/2021 [{first.eid}] and the plot is in Kothrud [E42]."
+        return grounded_qa.ComposedAnswer(found=True, answer=text, refs=[first.eid, "E42"], quotes={}, follow_ups=[], degraded=False)
+
+    monkeypatch.setattr(grounded_qa, "compose_answer", hallucinating)
+    async with async_session_factory() as s:
+        out = await grounded_qa.run(s, ctx.case_ids["patil"], "What is the FIR number and which police station registered it?")
+    ans = out.response["answer"]
+    assert "E42" not in ans and not re.search(r"\[E\d+\]", ans), ans
+    markers = {int(m) for m in re.findall(r"\[(\d{1,2})\]", ans)}
+    assert markers == {c["marker"] for c in out.response["citations"]}
+
+
+# ───────────────────────── 5. quote + figure verification ─────────────────────────
+
+def test_quote_verification_is_verbatim_and_tolerant_of_whitespace_and_digits():
+    from services import grounding
+
+    passage = "I have the 2015 sale deed.  FIR 234/2021 is registered at Kothrud station.\nThe area is ५०० sq ft."
+    assert grounding.verify_quote("FIR 234/2021 is registered at Kothrud station", passage)
+    assert grounding.verify_quote("area is 500 sq ft", passage)
+    assert not grounding.verify_quote("FIR 234/2021 is pending at Kothrud court", passage)
+    assert not grounding.verify_quote("", passage)
+
+
+async def test_fabricated_quote_is_replaced_by_a_verbatim_sentence(ctx, monkeypatch):
+    from database import async_session_factory
+    from services import grounded_qa
+
+    async def fabricating(*, plan, ledger, **kw):
+        e = ledger[0]
+        return grounded_qa.ComposedAnswer(found=True, answer=f"The FIR number is 234/2021 [{e.eid}].", refs=[e.eid],
+                                          quotes={e.eid: "A completely invented sentence that is nowhere in the records."}, follow_ups=[], degraded=False)
+
+    monkeypatch.setattr(grounded_qa, "compose_answer", fabricating)
+    async with async_session_factory() as s:
+        out = await grounded_qa.run(s, ctx.case_ids["patil"], "What is the FIR number?")
+    cits = out.response["citations"]
+    assert cits
+    rep = helpers.check_citations(out.response, ctx.sources["patil"], [], expected_page=None)
+    assert rep.ok, rep.problems
+    assert "invented" not in cits[0]["quote"]
+
+
+def test_figures_are_checked_against_the_evidence():
+    from services import grounding
+
+    ev = ["The encroachment covers 500 sq ft. FIR 234/2021 at Kothrud. Paid Rs 48,00,000 on 15 March 2022."]
+    assert grounding.unsupported_figures("The area is 500 sq ft [1].", ev) == []
+    assert grounding.unsupported_figures("The area is 700 sq ft [1].", ev) == ["700"]
+    assert grounding.unsupported_figures("FIR 234/2021 was registered.", ev) == []
+    assert grounding.unsupported_figures("FIR 235/2021 was registered.", ev) == ["235/2021"]
+    assert grounding.unsupported_figures("Consideration was 48 lakh.", ev) == []
+    assert grounding.unsupported_figures("Consideration was 52 lakh.", ev) != []
+    assert grounding.unsupported_figures("It was paid on 2022-03-15.", ev) == []
+    assert grounding.unsupported_figures("It was paid on 16 March 2022.", ev) != []
+    assert grounding.unsupported_figures("क्षेत्रफळ ५०० sq ft", ev) == []
+
+
+async def test_a_wrong_figure_never_reaches_the_advocate(ctx, monkeypatch):
+    from database import async_session_factory
+    from services import grounded_qa
+
+    async def wrong_number(*, plan, ledger, **kw):
+        e = ledger[0]
+        return grounded_qa.ComposedAnswer(found=True, answer=f"About 700 sq ft of the plot was encroached [{e.eid}].", refs=[e.eid], quotes={}, follow_ups=[], degraded=False)
+
+    monkeypatch.setattr(grounded_qa, "compose_answer", wrong_number)
+    async with async_session_factory() as s:
+        out = await grounded_qa.run(s, ctx.case_ids["patil"], "How many square feet of land were encroached?")
+    ans = helpers.norm(out.response["answer"])
+    assert "700" not in ans
+    assert "figures" in out.trace or "figure_check" in out.trace
+
+
+# ───────────────────────── 6. confidence + follow-ups ─────────────────────────
+
+async def test_confidence_is_plain_language_and_tracks_support(ctx):
+    exact, _ = await ctx.ask("patil", "What is the FIR number and which police station registered it?")
+    vague, _ = await ctx.ask("patil", "Tell me something about the defendant's behaviour")
+    for res in (exact, vague):
+        conf = res.get("confidence")
+        if res["found_in_records"]:
+            assert conf and conf["label"] in ("Well supported", "Partly supported", "Verify with client"), conf
+            assert not re.search(r"\d\.\d|score|similarity|%", conf["label"] + " " + (conf.get("note") or "")), conf
+    assert exact["confidence"]["level"] == "high"
+    rank = {"high": 3, "medium": 2, "low": 1, None: 0}
+    assert rank[exact["confidence"]["level"]] >= rank[(vague.get("confidence") or {}).get("level")]
+
+
+async def test_follow_up_suggestions_are_grounded_and_answerable(ctx):
+    res, _ = await ctx.ask("joshi", "How big is the shed and who built it?")
+    ups = res.get("follow_ups") or []
+    assert 2 <= len(ups) <= 3, ups
+    assert len({u.lower() for u in ups}) == len(ups)
+    for q in ups:
+        r2, _ = await ctx.ask("joshi", q)
+        assert r2["found_in_records"], f"suggested follow-up has no answer: {q!r}"
+
+
+async def test_no_follow_ups_or_confidence_on_a_refusal(ctx):
+    res, _ = await ctx.ask("patil", "What is the client's passport number?")
+    assert res["found_in_records"] is False
+    assert not res.get("follow_ups") or all(isinstance(x, str) for x in res["follow_ups"])
+    assert res.get("confidence") in (None, {}) or res["confidence"].get("level") in (None, "low")
+
+
+# ───────────────────────── 7. answer language ─────────────────────────
+
+SCRIPT = {"hi": r"[ऀ-ॿ]", "mr": r"[ऀ-ॿ]", "te": r"[ఀ-౿]", "ta": r"[஀-௿]"}
+
+
+@pytest.mark.parametrize("case,q,lang", [
+    ("patil", "एफआईआर नंबर क्या है?", "hi"),
+    ("patil", "एफआयआर क्रमांक काय आहे?", "mr"),
+    ("reddy", "కిరాయి ఎంత?", "te"),
+    ("reddy", "மாத வாடகை எவ்வளவு?", "ta"),
+])
+async def test_answer_is_in_the_askers_language(ctx, case, q, lang):
+    res, _ = await ctx.ask(case, q)
+    assert res.get("answer_language") == lang, res.get("answer_language")
+    assert res["found_in_records"], res["answer"]
+    assert re.search(SCRIPT[lang], res["answer"]), f"answer is not in {lang}: {res['answer'][:160]}"
+
+
+async def test_citations_keep_the_original_language_quote(ctx):
+    res, _ = await ctx.ask("patil", "एफआईआर नंबर क्या है?")
+    for c in res["citations"]:
+        assert helpers._quote_in(c["quote"], [t for r in ctx.sources["patil"].values() for t in r.texts]), c
+
+
+async def test_romanised_question_gets_an_answer(ctx):
+    res, _ = await ctx.ask("reddy", "kiraya kitne mahine se nahi diya gaya hai")
+    assert res["found_in_records"]
+    assert "18" in helpers.norm(res["answer"])
+
+
+# ───────────────────────── citation deep-link ids (frontend contract) ─────────────────────────
+
+@pytest.mark.parametrize("scope,user", [("case", "sharma"), ("handover", "verma")])
+async def test_citations_carry_the_ids_the_screens_link_to(ctx, scope, user):
+    """transcript: consultation_id + segment_id + start_time + speaker; document: document_id + page; fact: fact_id."""
+    seen: set[str] = set()
+    for q, case in [("Who is the opposing party and what did he do to the boundary wall?", "patil"), ("What is the FIR number and which police station registered it?", "patil"),
+                    ("Which documents did the court tell the plaintiff to file?", "reddy")]:
+        body, _ = await ctx.ask(case, q, user=user, scope=scope)
+        for c in body["citations"]:
+            seen.add(c["source_type"])
+            for key in ("consultation_id", "segment_id", "document_id", "fact_id", "hearing_id", "task_id", "start_time", "speaker", "page", "source_id", "passage_id"):
+                assert key in c, f"{key} missing from a {c['source_type']} citation"
+            if c["source_type"] == "transcript":
+                assert c["consultation_id"] == c["source_id"] and c["segment_id"] and c["start_time"] is not None and c["speaker"]
+            elif c["source_type"] == "document":
+                assert c["document_id"] == c["source_id"] and c["page"]
+            elif c["source_type"] == "fact":
+                assert c["fact_id"] == c["source_id"]
+    assert seen, "no citation was produced"

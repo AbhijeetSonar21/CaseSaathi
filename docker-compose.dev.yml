@@ -1,0 +1,31 @@
+# Isolated development stack: db + backend with live-mounted source code.
+#
+# Each developer/agent runs its own copy under its own project name, with its
+# own database volume and host ports, so resets and restarts never collide:
+#
+#   DEV_DB_PORT=5434 DEV_API_PORT=8001 docker compose -p cs-rag \
+#     -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.dev.yml \
+#     up -d --build db backend
+#
+#   # after editing backend code:
+#   docker compose -p cs-rag -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.dev.yml restart backend
+#
+#   # reset that stack's database:
+#   docker compose -p cs-rag ... down -v
+services:
+  db:
+    ports: !override
+      - "${DEV_DB_PORT:-5434}:5432"
+
+  backend:
+    ports: !override
+      - "${DEV_API_PORT:-8001}:8000"
+    volumes:
+      - ./backend:/app
+      - casesaathi_storage:/app/storage
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      CORS_EXTRA_ORIGINS: "http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000,http://127.0.0.1:3001"
+
+  frontend:
+    profiles: ["frontend"]

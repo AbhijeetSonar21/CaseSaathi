@@ -35,3 +35,9 @@ docker-compose.override.yml
 
 # Logs
 *.log
+
+# Evaluation-run response cache (model replies; never commit)
+backend/tests/.ai_cache/
+
+# TypeScript incremental build info
+*.tsbuildinfo

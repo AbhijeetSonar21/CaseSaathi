@@ -1,0 +1,80 @@
+{
+  "_comment": "Extra sample texts that Demo Mode can translate in addition to the seeded case records. Each is translated into every core language by scripts/build_translation_fixtures.py. Add texts here, then re-run the script (it only translates what is missing).",
+  "samples": [
+    {
+      "kind": "handover_instructions",
+      "lang": "mr",
+      "text": "१. पाटील विरुद्ध देशमुख (RCS/2026/412) प्रकरणात लेखी निवेदन १४ फेब्रुवारी २०२७ पूर्वी दाखल करा.\n२. कोथरूड तहसीलदार कार्यालयातून प्रमाणित ७/१२ उतारा घ्या; शुल्क रुपये १५० आहे.\n३. विरोधी वकिलांशी बोलण्यापूर्वी मला कळवा. मूळ कागदपत्रे तिजोरीत ठेवा."
+    },
+    {
+      "kind": "handover_instructions",
+      "lang": "mr",
+      "text": "पुढील सुनावणीपूर्वी पंचनामा आणि वकालतनामा तयार ठेवा. अशील रमेश पाटील यांना शुक्रवारपर्यंत फोन करून कळवा. कोणतीही रोख रक्कम स्वीकारू नका."
+    },
+    {
+      "kind": "handover_instructions",
+      "lang": "hi",
+      "text": "रेड्डी बनाम राव (OS/2026/189) में किराया बकाया ₹9,00,000 की वसूली के लिए नोटिस तैयार करें। अगली सुनवाई 28 जनवरी 2027 को है। मुवक्किल से मिलने से पहले मुझे फोन करें।"
+    },
+    {
+      "kind": "handover_instructions",
+      "lang": "te",
+      "text": "రెడ్డి వర్సెస్ రావు (OS/2026/189) కేసులో అద్దె బకాయి ₹9,00,000 వసూలు కోసం నోటీసు సిద్ధం చేయండి. తదుపరి విచారణ 28 జనవరి 2027న ఉంది. క్లయింట్‌ను కలవడానికి ముందు నాకు కాల్ చేయండి."
+    },
+    {
+      "kind": "handover_instructions",
+      "lang": "ta",
+      "text": "ஜோஷி எதிர் குல்கர்னி (RCS/2026/233) வழக்கில் நில அளவையாளர் அறிக்கையை 20 பிப்ரவரி 2027க்குள் பெறவும். வாடிக்கையாளருக்கு தகவல் தெரிவிக்கவும்."
+    },
+    {
+      "kind": "handover_instructions",
+      "lang": "en",
+      "text": "Please file the written statement in RCS/2026/412 before 14 February 2027 and annex the sale deed dated 14 May 2015. Collect the certified 7/12 utara from the tehsildar office in Kothrud. Call me before you speak to opposing counsel."
+    },
+    {
+      "kind": "handover_instructions",
+      "lang": "en",
+      "text": "Prepare the vakalatnama and the panchnama for the next hearing. Update the client, Ramesh Patil, by Friday. Do not accept any cash payment."
+    },
+    {
+      "kind": "client_update",
+      "lang": "en",
+      "text": "Dear Mr. Patil, your next hearing in RCS/2026/412 is on 14 February 2027 at the Pune Civil Court. Please bring the original sale deed and the 7/12 utara. We will confirm the time with you a day before."
+    },
+    {
+      "kind": "client_update",
+      "lang": "hi",
+      "text": "प्रिय श्री पाटील, आपके मामले RCS/2026/412 की अगली सुनवाई 14 फरवरी 2027 को पुणे सिविल कोर्ट में है। कृपया मूल बिक्री विलेख और 7/12 उतारा साथ लाएँ। समय की पुष्टि हम एक दिन पहले करेंगे।"
+    },
+    {
+      "kind": "client_update",
+      "lang": "mr",
+      "text": "प्रिय श्री पाटील, तुमच्या RCS/2026/412 प्रकरणाची पुढील सुनावणी 14 फेब्रुवारी 2027 रोजी पुणे दिवाणी न्यायालयात आहे. कृपया मूळ खरेदीखत आणि 7/12 उतारा सोबत आणा. वेळेची खात्री आम्ही एक दिवस आधी करू."
+    },
+    {
+      "kind": "client_update",
+      "lang": "te",
+      "text": "ప్రియమైన శ్రీ రెడ్డి గారు, OS/2026/189 కేసు తదుపరి విచారణ 28 జనవరి 2027న ఉంది. దయచేసి అద్దె ఒప్పందం అసలు ప్రతిని తీసుకురండి. సమయాన్ని మేము ఒక రోజు ముందు నిర్ధారిస్తాము."
+    },
+    {
+      "kind": "consultation_note",
+      "lang": "hi",
+      "text": "मुवक्किल ने बताया कि देशमुख ने 2021 में पूर्वी सीमा की दीवार तोड़कर लगभग 500 वर्ग फुट जमीन पर कब्जा कर लिया है। कोथरूड पुलिस थाने में FIR संख्या 234/2021 दर्ज है।"
+    },
+    {
+      "kind": "consultation_note",
+      "lang": "mr",
+      "text": "अशिलाने सांगितले की देशमुख यांनी 2021 मध्ये पूर्वेकडील सीमेची भिंत पाडून सुमारे 500 चौरस फूट जागेवर अतिक्रमण केले आहे. कोथरूड पोलीस ठाण्यात FIR क्रमांक 234/2021 नोंदवलेला आहे."
+    },
+    {
+      "kind": "consultation_note",
+      "lang": "te",
+      "text": "ప్రతివాది 2024 మార్చి నుండి నెలవారీ అద్దె ₹45,000 చెల్లించలేదని క్లయింట్ చెప్పారు. సెక్షన్ 106 ప్రకారం నోటీసు పంపబడింది."
+    },
+    {
+      "kind": "rewrite_source",
+      "lang": "en",
+      "text": "The court directed the defendant to file the written statement within 30 days. The next hearing is on 14 February 2027."
+    }
+  ]
+}

@@ -1,11 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
+import { ConfirmProvider, Toaster, TooltipProvider } from "@/components/ui";
 
 export const metadata: Metadata = {
-  title: "CaseSaathi — Multilingual Voice-First Legal Workspace",
+  title: {
+    default: "CaseSaathi · Legal workspace",
+    template: "%s · CaseSaathi",
+  },
   description:
-    "Every lawyer conversation becomes structured, searchable, source-linked case knowledge.",
+    "Voice-first, multilingual case workspace for Indian advocates. Every consultation becomes structured, verified, source-linked case knowledge.",
   manifest: "/manifest.json",
   icons: {
     icon: "/icon.svg",
@@ -24,9 +28,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased">
-        <AuthProvider>{children}</AuthProvider>
+    <html lang="en-IN">
+      <body className="min-h-screen bg-canvas font-sans text-fg antialiased">
+        <AuthProvider>
+          <TooltipProvider delayDuration={300}>
+            <ConfirmProvider>
+              {children}
+              <Toaster />
+            </ConfirmProvider>
+          </TooltipProvider>
+        </AuthProvider>
       </body>
     </html>
   );

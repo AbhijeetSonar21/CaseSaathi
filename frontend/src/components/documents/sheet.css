@@ -1,0 +1,302 @@
+/*
+ * The on-screen court page. Sizes use physical units (mm, pt) so the sheet is the same
+ * proportions as the printed A4 page; the server sends the page setup, the sheet follows it.
+ */
+.doc-sheet {
+  position: relative;
+  box-sizing: border-box;
+  margin-inline: auto;
+  background: rgb(var(--surface));
+  color: #0b1220;
+  font-family: var(--doc-font, "Times New Roman", "Liberation Serif", serif);
+  font-size: var(--doc-fs, 12pt);
+  line-height: var(--doc-lh, 1.5);
+  text-align: var(--doc-align, justify);
+  border: 1px solid rgb(var(--border));
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 10px 28px -10px rgb(15 23 42 / 0.18);
+  font-variant-ligatures: common-ligatures;
+}
+
+/* Regional scripts keep a readable serif where one is installed, else the app's Noto sans fonts. */
+.doc-sheet :lang(hi-IN),
+.doc-sheet :lang(mr-IN) {
+  font-family: "Noto Serif Devanagari", "Noto Sans Devanagari Variable", var(--doc-font), serif;
+}
+.doc-sheet :lang(te-IN) {
+  font-family: "Noto Serif Telugu", "Noto Sans Telugu Variable", var(--doc-font), serif;
+}
+.doc-sheet :lang(ta-IN) {
+  font-family: "Noto Serif Tamil", "Noto Sans Tamil Variable", var(--doc-font), serif;
+}
+.doc-sheet :lang(kn-IN) {
+  font-family: "Noto Serif Kannada", "Noto Sans Kannada Variable", var(--doc-font), serif;
+}
+.doc-sheet :lang(ml-IN) {
+  font-family: "Noto Serif Malayalam", "Noto Sans Malayalam Variable", var(--doc-font), serif;
+}
+.doc-sheet :lang(gu-IN) {
+  font-family: "Noto Serif Gujarati", "Noto Sans Gujarati Variable", var(--doc-font), serif;
+}
+.doc-sheet :lang(bn-IN) {
+  font-family: "Noto Serif Bengali", "Noto Sans Bengali Variable", var(--doc-font), serif;
+}
+.doc-sheet :lang(pa-IN) {
+  font-family: "Noto Sans Gurmukhi Variable", var(--doc-font), serif;
+}
+.doc-sheet :lang(od-IN) {
+  font-family: "Noto Sans Oriya Variable", var(--doc-font), serif;
+}
+
+/* A block of the document */
+.doc-block {
+  position: relative;
+  margin-bottom: var(--doc-gap, 6pt);
+  border-radius: 3px;
+  transition: background-color 120ms ease;
+}
+.doc-block[data-editable="true"]:hover {
+  background-color: rgb(var(--primary) / 0.035);
+}
+.doc-block[data-active="true"] {
+  background-color: rgb(var(--primary) / 0.05);
+  box-shadow: 0 0 0 5px rgb(var(--primary) / 0.05), 0 0 0 6px rgb(var(--primary) / 0.28);
+}
+.doc-block[data-flash="true"] {
+  animation: doc-flash 1.8s ease-out 1;
+}
+@keyframes doc-flash {
+  0% {
+    background-color: rgb(var(--warning-border) / 0.9);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+/* Text that is not being edited */
+.doc-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 1lh;
+  outline: none;
+  cursor: text;
+}
+.doc-text[data-readonly="true"] {
+  cursor: default;
+}
+.doc-text-empty {
+  color: rgb(var(--fg-faint));
+  font-style: italic;
+  font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.82em;
+}
+
+/* Things to fill in, and things to check */
+.doc-fill {
+  background: rgb(253 230 138 / 0.55);
+  border-bottom: 1.5px solid rgb(180 83 9 / 0.55);
+  border-radius: 2px;
+  padding: 0 1px;
+}
+.doc-check {
+  text-decoration: underline dotted rgb(180 83 9);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+/* The editor inside a block must look exactly like the text it replaces */
+.doc-sheet .cs-editor {
+  font: inherit;
+}
+.doc-sheet .cs-editor > div {
+  font-size: inherit;
+  line-height: inherit;
+  padding: 0;
+  overflow: visible;
+  min-height: 1lh;
+}
+.doc-sheet .cs-editor .ProseMirror {
+  font: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  white-space: pre-wrap;
+}
+.doc-sheet .cs-editor .ProseMirror p {
+  min-height: 1lh;
+}
+
+/* Numbered paragraph: number in the hanging indent */
+.doc-num {
+  display: grid;
+  grid-template-columns: var(--doc-hang, 12.7mm) minmax(0, 1fr);
+}
+.doc-num > .doc-num-label {
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+/* Page guides (about where a new printed page begins) */
+.doc-page-guide {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px dashed rgb(var(--border-strong));
+  pointer-events: none;
+}
+.doc-page-guide > span {
+  position: absolute;
+  right: 6px;
+  top: 3px;
+  font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  font-size: 10px;
+  line-height: 1;
+  color: rgb(var(--fg-faint));
+  background: rgb(var(--surface));
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+/* On phones the page flows to the screen instead of keeping A4 proportions */
+.doc-sheet[data-reflow="true"] {
+  width: 100% !important;
+  min-height: 0 !important;
+  padding: 18px 16px !important;
+  font-size: 14.5px;
+  --doc-hang: 28px;
+  border-radius: 8px;
+}
+
+/* The editor's own footer (dictate, hint) is not part of the page: keep it small and sans-serif */
+.doc-sheet .cs-editor > div:nth-child(2) {
+  font: 400 12px/1.4 "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  text-decoration: none;
+  text-indent: 0;
+  text-align: left;
+  font-style: normal;
+  letter-spacing: normal;
+  margin-top: 6px;
+  padding: 4px 0 2px;
+  color: rgb(var(--fg-subtle));
+}
+
+/* Click-to-edit regions (court heading, parties, signature) */
+.doc-click {
+  cursor: pointer;
+  border-radius: 3px;
+  outline: none;
+}
+.doc-click:focus-visible {
+  box-shadow: 0 0 0 2px rgb(var(--primary) / 0.45);
+}
+
+/* Per-block tools sit in the page margin; on phones they tuck into the corner */
+.doc-tools {
+  position: absolute;
+  top: -2px;
+  right: calc(var(--doc-mr, 20mm) * -1 + 4px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.2;
+  text-indent: 0;
+  text-align: left;
+  font-weight: 400;
+  font-style: normal;
+  text-decoration: none;
+}
+.doc-block:hover > .doc-tools,
+.doc-block:focus-within > .doc-tools,
+.doc-block[data-active="true"] > .doc-tools,
+.doc-tools[data-open="true"],
+.doc-tools[data-sticky="true"] {
+  opacity: 1;
+}
+.doc-sheet[data-reflow="true"] .doc-tools {
+  right: 2px;
+  top: -14px;
+  flex-direction: row;
+  background: rgb(var(--surface));
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.12);
+}
+
+/* Quiet marker on parts written from the case record */
+.doc-composed {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: rgb(var(--fg-faint));
+  background: rgb(var(--surface));
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
+  cursor: default;
+}
+.doc-composed svg {
+  width: 14px;
+  height: 14px;
+}
+.doc-composed:focus-visible {
+  outline: 2px solid rgb(var(--primary) / 0.5);
+  outline-offset: 1px;
+}
+
+/* A removable item (prayer relief) */
+.doc-item {
+  position: relative;
+}
+.doc-item > .doc-item-remove {
+  position: absolute;
+  right: -30px;
+  top: 0;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.doc-item:hover > .doc-item-remove,
+.doc-item:focus-within > .doc-item-remove {
+  opacity: 1;
+}
+.doc-sheet[data-reflow="true"] .doc-item > .doc-item-remove {
+  right: -6px;
+}
+
+/* Table inside the page */
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.doc-table[data-borders="true"] td {
+  border: 0.75pt solid #475569;
+}
+.doc-table td {
+  padding: 2pt 4pt;
+  vertical-align: top;
+}
+.doc-table tr[data-header="true"] td {
+  background: #e2e8f0;
+  font-weight: 700;
+}
+
+.doc-break {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgb(var(--fg-faint));
+  font: 500 11px/1 "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.doc-break::before,
+.doc-break::after {
+  content: "";
+  flex: 1;
+  border-top: 1px dashed rgb(var(--border-strong));
+}

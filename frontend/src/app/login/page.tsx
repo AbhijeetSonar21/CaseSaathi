@@ -1,372 +1,425 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import {
-  Briefcase,
-  ClipboardList,
-  Lock,
-  Scale,
-  ShieldAlert,
-  UserCheck,
-  UserPlus,
-} from "lucide-react";
+import * as React from "react";
+import { Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowRight, Briefcase, ClipboardList, Eye, EyeOff, FileText, Languages, Mic, Quote, Scale } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { UserRole } from "@/lib/types";
+import { ApiError, apiFetch, errorMessage } from "@/lib/api";
+import { FALLBACK_LANGUAGES, useLanguages } from "@/lib/languages";
+import type { UserRole } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { BrandMark } from "@/components/shell/Sidebar";
+import { Button, Field, Input, LoadingBlock, Notice, RadioCards, Segmented, Select, Spinner, Tooltip } from "@/components/ui";
 
-const DEMO_CARDS = [
+/* -------------------------------------------------------------------------- */
+/* Demo accounts                                                               */
+/* -------------------------------------------------------------------------- */
+
+const DEMO_ACCOUNTS: { email: string; role: string; name: string; blurb: string; icon: React.ReactNode }[] = [
   {
-    title: "Senior Advocate",
-    name: "Adv. Priya Sharma",
     email: "adv.sharma@casesaathi.in",
-    phone: "+91 98200 00001",
-    badge: "All Cases Ready • Full Access",
-    icon: Scale,
+    role: "Senior advocate",
+    name: "Adv. Priya Sharma",
+    blurb: "Reviews, approves and manages the team",
+    icon: <Scale />,
   },
   {
-    title: "Junior Advocate",
-    name: "Adv. Rahul Verma",
     email: "jr.verma@casesaathi.in",
-    phone: "+91 98200 00002",
-    badge: "All Cases Ready • Handover Q&A",
-    icon: Briefcase,
+    role: "Junior advocate",
+    name: "Adv. Rahul Verma",
+    blurb: "Prepares matters from the handover",
+    icon: <Briefcase />,
   },
   {
-    title: "Paralegal",
-    name: "Anjali Nair",
     email: "clerk.nair@casesaathi.in",
-    phone: "+91 98200 00003",
-    badge: "Clerk • Docs & Tasks",
-    icon: ClipboardList,
+    role: "Paralegal",
+    name: "Anjali Nair",
+    blurb: "Tracks dates, documents and tasks",
+    icon: <ClipboardList />,
   },
 ];
 
-export default function LoginPage() {
-  const { user, systemStatus, login, register, demoLogin } = useAuth();
+const FEATURES = [
+  { icon: <Mic />, title: "Speak instead of typing", text: "Dictate case details, hearing updates and tasks in your own language." },
+  { icon: <Languages />, title: "Read and share in 11 languages", text: "Turn any record into the language your junior or client reads best." },
+  { icon: <Quote />, title: "Every answer points to the record", text: "Facts and answers link back to the consultation or document they came from." },
+  { icon: <FileText />, title: "Court-ready documents", text: "Draft in your court's format and export to Word or PDF." },
+];
+
+/** Only follow in-app paths after signing in. */
+function safeNext(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/login")) return "/";
+  return raw;
+}
+
+type Mode = "signin" | "signup";
+type DemoState = "checking" | "on" | "off";
+
+/* -------------------------------------------------------------------------- */
+/* Brand panel                                                                 */
+/* -------------------------------------------------------------------------- */
+
+function BrandPanel() {
+  return (
+    <aside className="relative hidden overflow-hidden bg-gradient-to-br from-navy via-navy to-navy-slate text-white lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
+      <div
+        className="pointer-events-none absolute inset-0 opacity-60"
+        style={{ backgroundImage: "radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px)", backgroundSize: "26px 26px" }}
+        aria-hidden
+      />
+      <div className="relative flex items-center gap-3">
+        <BrandMark className="size-9" />
+        <span className="text-lg font-semibold tracking-tight">CaseSaathi</span>
+      </div>
+
+      <div className="relative max-w-lg">
+        <h2 className="text-3xl font-semibold leading-tight tracking-tight text-white xl:text-[34px] xl:leading-[1.2]">Your case file, in every language.</h2>
+        <p className="mt-4 text-md leading-relaxed text-slate-300">
+          Speak a consultation in any Indian language. Get a searchable case file where every fact links to its source.
+        </p>
+        <ul className="mt-9 space-y-5">
+          {FEATURES.map((f) => (
+            <li key={f.title} className="flex items-start gap-3.5">
+              <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.06] text-slate-200 [&_svg]:size-[18px]">{f.icon}</span>
+              <span>
+                <span className="block text-sm font-semibold text-white">{f.title}</span>
+                <span className="mt-0.5 block text-sm leading-relaxed text-slate-400">{f.text}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="relative">
+        <p className="text-sm text-slate-400">Built for senior advocates, juniors and paralegals working on the same matters.</p>
+        <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-500" aria-hidden>
+          <span lang="hi-IN">हिन्दी</span>
+          <span lang="mr-IN">मराठी</span>
+          <span lang="te-IN">తెలుగు</span>
+          <span lang="ta-IN">தமிழ்</span>
+          <span lang="kn-IN">ಕನ್ನಡ</span>
+          <span lang="gu-IN">ગુજરાતી</span>
+          <span lang="bn-IN">বাংলা</span>
+          <span>English</span>
+        </p>
+      </div>
+    </aside>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Form                                                                        */
+/* -------------------------------------------------------------------------- */
+
+function PasswordInput({ id, value, onChange, autoComplete, invalid, placeholder }: { id: string; value: string; onChange: (v: string) => void; autoComplete: string; invalid?: boolean; placeholder?: string }) {
+  const [show, setShow] = React.useState(false);
+  return (
+    <Input
+      id={id}
+      type={show ? "text" : "password"}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      autoComplete={autoComplete}
+      placeholder={placeholder}
+      aria-invalid={invalid || undefined}
+      inputSize="lg"
+      trailing={
+        <Tooltip content={show ? "Hide password" : "Show password"}>
+          <Button variant="ghost" size="icon-sm" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide password" : "Show password"}>
+            {show ? <EyeOff /> : <Eye />}
+          </Button>
+        </Tooltip>
+      }
+    />
+  );
+}
+
+function LoginView() {
   const router = useRouter();
+  const params = useSearchParams();
+  const { user, loading, sessionEnded, login, register, demoLogin } = useAuth();
+  const languages = useLanguages();
+  const next = safeNext(params.get("next"));
+  const expired = params.get("reason") === "expired" || sessionEnded;
 
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("adv.sharma@casesaathi.in");
-  const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("demo123");
-  const [role, setRole] = useState<UserRole>("junior_advocate");
-  const [preferredLanguage, setPreferredLanguage] = useState("en");
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = React.useState<Mode>("signin");
+  const [identifier, setIdentifier] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [fullName, setFullName] = React.useState("");
+  const [email, setEmail] = React.useState("");
+  const [phone, setPhone] = React.useState("");
+  const [role, setRole] = React.useState<Extract<UserRole, "junior_advocate" | "paralegal">>("junior_advocate");
+  const [language, setLanguage] = React.useState("en");
+  const [errors, setErrors] = React.useState<Record<string, string>>({});
+  const [formError, setFormError] = React.useState<{ text: string; throttled?: boolean } | null>(null);
+  const [submitting, setSubmitting] = React.useState(false);
+  const [demo, setDemo] = React.useState<DemoState>("checking");
+  const [demoBusy, setDemoBusy] = React.useState<string | null>(null);
+  const [unreachable, setUnreachable] = React.useState(false);
 
-  useEffect(() => {
-    if (user) {
-      router.replace("/");
-    }
-  }, [user, router]);
+  // Already signed in (or just signed in): go where they were headed.
+  React.useEffect(() => {
+    if (!loading && user) router.replace(next);
+  }, [loading, user, next, router]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // One-click demo sign-in is switched off on some servers; the public health check says which.
+  React.useEffect(() => {
+    let alive = true;
+    apiFetch<{ demo_login?: boolean }>("/api/health", { skipAuthRedirect: true, timeoutMs: 8000 })
+      .then((h) => {
+        if (!alive) return;
+        setDemo(h?.demo_login === false ? "off" : "on");
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setDemo("on");
+        if (err instanceof ApiError && err.status === 0) setUnreachable(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const langOptions = (languages.length ? languages : FALLBACK_LANGUAGES).map((l) => ({
+    value: l.code,
+    label: l.code === "en" ? "English" : `${l.native} · ${l.name}`,
+  }));
+
+  const switchMode = (m: Mode) => {
+    setMode(m);
+    setErrors({});
+    setFormError(null);
+  };
+
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+    const found: Record<string, string> = {};
+    if (mode === "signin") {
+      if (!identifier.trim()) found.identifier = "Enter your email or mobile number";
+      if (!password) found.password = "Enter your password";
+    } else {
+      if (fullName.trim().length < 2) found.fullName = "Enter your full name";
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) found.email = "Enter a valid email address";
+      if (phone.replace(/\D/g, "").length !== 10) found.phone = "Enter a 10-digit mobile number";
+      if (password.length < 6) found.password = "Use at least 6 characters";
+    }
+    setErrors(found);
+    if (Object.keys(found).length) return;
+
     setSubmitting(true);
-    setError(null);
     try {
-      if (mode === "signin") {
-        await login(email, password);
-      } else {
-        const digits = phone.replace(/\D/g, "");
-        if (digits.length !== 10) {
-          setError("Mobile number must be exactly 10 digits.");
-          setSubmitting(false);
-          return;
-        }
-        if (email.trim().toLowerCase() === phone.trim().toLowerCase()) {
-          setError("Email and mobile number cannot be the same.");
-          setSubmitting(false);
-          return;
-        }
+      if (mode === "signin") await login(identifier.trim(), password);
+      else
         await register({
-          full_name: fullName,
-          email,
-          phone,
+          full_name: fullName.trim(),
+          email: email.trim().toLowerCase(),
+          phone: phone.replace(/\D/g, ""),
           password,
           role,
-          preferred_language: preferredLanguage,
+          preferred_language: language,
         });
-      }
-      router.push("/");
+      router.replace(next);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : mode === "signin"
-          ? "Login failed"
-          : "Registration failed"
-      );
-    } finally {
+      const throttled = err instanceof ApiError && err.status === 429;
+      setFormError({ text: errorMessage(err, mode === "signin" ? "Couldn't sign you in. Please try again." : "Couldn't create your account. Please try again."), throttled });
       setSubmitting(false);
     }
   };
 
-  const handleDemoCard = async (demoEmail: string) => {
-    setSubmitting(true);
-    setError(null);
+  const startDemo = async (accountEmail: string) => {
+    setDemoBusy(accountEmail);
+    setFormError(null);
     try {
-      await demoLogin(demoEmail);
-      router.push("/");
+      await demoLogin(accountEmail);
+      router.replace(next);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Demo login failed");
-    } finally {
-      setSubmitting(false);
+      if (err instanceof ApiError && err.status === 403) setDemo("off");
+      setFormError({ text: errorMessage(err, "Couldn't open the demo workspace."), throttled: false });
+      setDemoBusy(null);
     }
   };
+
+  if (loading || user) return <LoadingBlock label="Signing you in…" className="min-h-screen" />;
+
+  const busy = submitting || demoBusy !== null;
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-navy-900 px-4 py-10 text-white">
-      <div className="w-full max-w-4xl space-y-6">
-        {/* Header */}
-        <div className="text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500 text-navy-950 shadow-lg">
-            <Scale className="h-8 w-8" />
+    <div className="grid min-h-screen lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <BrandPanel />
+
+      <main className="flex min-h-screen flex-col items-center justify-center bg-canvas px-5 py-10 sm:px-8">
+        <div className="w-full max-w-[440px]">
+          {/* Brand (small screens, where the navy panel is hidden) */}
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <BrandMark className="size-9" />
+            <div>
+              <p className="text-lg font-semibold leading-tight tracking-tight text-fg">CaseSaathi</p>
+              <p className="text-xs text-fg-subtle">Multilingual, voice-first workspace for advocates</p>
+            </div>
           </div>
-          <h1 className="text-3xl font-extrabold tracking-tight">CaseSaathi</h1>
-          <p className="mt-1 text-sm text-slate-300">
-            Multilingual Voice-First Legal Workspace — Hindi, Telugu &amp; English
+
+          <h1 className="text-2xl font-semibold tracking-tight text-fg">{mode === "signin" ? "Sign in" : "Create your account"}</h1>
+          <p className="mt-1 text-base text-fg-subtle">
+            {mode === "signin" ? "Welcome back. Pick up your cases where you left them." : "For junior advocates and paralegals joining a team."}
           </p>
 
-          {systemStatus?.demo_mode && (
-            <div className="mx-auto mt-3 max-w-2xl rounded-2xl border border-amber-400/50 bg-amber-500/15 px-4 py-2.5 text-xs text-amber-100">
-              <div className="inline-flex items-center gap-2 font-bold text-amber-200">
-                <ShieldAlert className="h-4 w-4 text-amber-300" />
-                Demo Mode — Live API keys not set
-              </div>
-              <p className="mt-1 text-[11px] leading-relaxed text-amber-100/90">
-                All database &amp; workspace workflows run for real, while voice and AI
-                use built-in mock providers. Without{" "}
-                <code className="font-semibold text-white">SARVAM_API_KEY</code> or{" "}
-                <code className="font-semibold text-white">GEMINI_API_KEY</code> in{" "}
-                <code className="font-semibold text-white">.env</code>, real mic
-                capture returns sample legal transcripts instead of live speech-to-text.
-              </p>
-            </div>
+          {expired && (
+            <Notice tone="info" className="mt-5" title="Your session ended">
+              For your security you were signed out. Sign in again to continue.
+            </Notice>
           )}
-        </div>
+          {unreachable && (
+            <Notice tone="warning" className="mt-5" title="Can't reach CaseSaathi">
+              Check your connection, or try again in a moment.
+            </Notice>
+          )}
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Quick Demo Login Cards */}
-          <div className="space-y-3 rounded-2xl border border-slate-700 bg-navy-800 p-6 lg:col-span-7">
-            <div className="mb-2 flex items-center gap-2">
-              <UserCheck className="h-5 w-5 text-amber-400" />
-              <h2 className="text-lg font-bold">One-Click Demo Access</h2>
-            </div>
-            <p className="text-xs text-slate-300">
-              Explore role-based scoping, audio permissions, fact verification, and
-              senior-to-junior case handovers instantly.
-            </p>
+          <div className="mt-6 rounded-2xl border border-border bg-surface p-6 shadow-sm sm:p-7">
+            <Segmented
+              aria-label="Sign in or create an account"
+              value={mode}
+              onValueChange={switchMode}
+              className="mb-5 w-full [&>button]:flex-1 [&>button]:justify-center"
+              options={[
+                { value: "signin", label: "Sign in" },
+                { value: "signup", label: "Create account" },
+              ]}
+            />
 
-            <div className="space-y-3 pt-2">
-              {DEMO_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <button
-                    key={card.email}
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => handleDemoCard(card.email)}
-                    className="flex w-full items-center justify-between rounded-xl border border-slate-600 bg-navy-900 p-4 text-left transition hover:border-amber-400 hover:bg-slate-900 disabled:opacity-50"
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
-                        <Icon className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <div className="text-sm font-bold text-white">
-                          {card.title} — {card.name}
-                        </div>
-                        <div className="text-xs text-slate-400">
-                          {card.email} • {card.phone}
-                        </div>
-                      </div>
-                    </div>
-                    <span className="hidden rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-navy-950 sm:inline-block">
-                      Enter →
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Standard JWT Login / Create Account Form */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl lg:col-span-5">
-            <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("signin");
-                  setError(null);
-                }}
-                className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition ${
-                  mode === "signin"
-                    ? "bg-navy-900 text-white shadow"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <Lock className="h-3.5 w-3.5" />
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("signup");
-                  setEmail("");
-                  setPhone("");
-                  setPassword("");
-                  setError(null);
-                }}
-                className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition ${
-                  mode === "signup"
-                    ? "bg-navy-900 text-white shadow"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <UserPlus className="h-3.5 w-3.5" />
-                Create Account
-              </button>
-            </div>
-
-            {error && (
-              <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
-                {error}
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-3.5">
+            <form onSubmit={submit} noValidate className="space-y-4">
               {mode === "signup" && (
-                <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Adv. Meera Kulkarni"
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-                    required
+                <Field label="Full name" htmlFor="lg-name" required error={errors.fullName}>
+                  <Input id="lg-name" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Adv. Meera Kulkarni" autoComplete="name" aria-invalid={errors.fullName ? true : undefined} inputSize="lg" />
+                </Field>
+              )}
+
+              {mode === "signin" ? (
+                <Field label="Email or mobile number" htmlFor="lg-id" error={errors.identifier}>
+                  <Input
+                    id="lg-id"
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    autoComplete="username"
+                    autoFocus
+                    placeholder="you@firm.in or 10-digit mobile"
+                    aria-invalid={errors.identifier ? true : undefined}
+                    inputSize="lg"
                   />
+                </Field>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Email" htmlFor="lg-email" required error={errors.email}>
+                    <Input id="lg-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@firm.in" aria-invalid={errors.email ? true : undefined} inputSize="lg" />
+                  </Field>
+                  <Field label="Mobile number" htmlFor="lg-phone" required error={errors.phone}>
+                    <Input
+                      id="lg-phone"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      placeholder="10 digits"
+                      aria-invalid={errors.phone ? true : undefined}
+                      inputSize="lg"
+                    />
+                  </Field>
                 </div>
               )}
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                  {mode === "signin" ? "Email Address or Phone" : "Email Address"}
-                </label>
-                <input
-                  type={mode === "signin" ? "text" : "email"}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={
-                    mode === "signin" ? "email@chambers.in or +9198..." : "name@chambers.in"
-                  }
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-                  required
-                />
-              </div>
+              <Field label="Password" htmlFor="lg-pw" required={mode === "signup"} error={errors.password} hint={mode === "signup" ? "At least 6 characters." : undefined}>
+                <PasswordInput id="lg-pw" value={password} onChange={setPassword} autoComplete={mode === "signin" ? "current-password" : "new-password"} invalid={!!errors.password} />
+              </Field>
 
               {mode === "signup" && (
-                <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                    Mobile Number (10 digits, Unique)
-                  </label>
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={10}
-                    pattern="\d{10}"
-                    value={phone}
-                    onChange={(e) =>
-                      setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
-                    }
-                    placeholder="9876543210"
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-                    required
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                  Password {mode === "signup" ? "(min 6 chars)" : ""}
-                </label>
-                <input
-                  type="password"
-                  minLength={mode === "signup" ? 6 : undefined}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-                  required
-                />
-              </div>
-
-              {mode === "signup" && (
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                      Role
-                    </label>
-                    <select
+                <>
+                  <Field label="I am a">
+                    <RadioCards
+                      columns={2}
                       value={role}
-                      onChange={(e) => setRole(e.target.value as UserRole)}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"
-                    >
-                      <option value="senior_advocate">Senior Advocate</option>
-                      <option value="junior_advocate">Junior Advocate</option>
-                      <option value="paralegal">Paralegal</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                      Language
-                    </label>
-                    <select
-                      value={preferredLanguage}
-                      onChange={(e) => setPreferredLanguage(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"
-                    >
-                      <option value="en">English</option>
-                      <option value="hi">Hindi</option>
-                      <option value="mr">Marathi</option>
-                      <option value="te">Telugu</option>
-                      <option value="ta">Tamil</option>
-                    </select>
-                  </div>
-                </div>
+                      onValueChange={(v) => setRole(v as typeof role)}
+                      options={[
+                        { value: "junior_advocate", title: "Junior advocate", description: "Prepare matters and run hearings", icon: <Briefcase /> },
+                        { value: "paralegal", title: "Paralegal", description: "Track dates, documents and tasks", icon: <ClipboardList /> },
+                      ]}
+                    />
+                  </Field>
+                  <Field label="Preferred language" htmlFor="lg-lang">
+                    <Select id="lg-lang" value={language} onValueChange={setLanguage} options={langOptions} aria-label="Preferred language" />
+                  </Field>
+                </>
               )}
 
-              <button
-                type="submit"
-                disabled={submitting}
-                className="min-h-[46px] w-full rounded-xl bg-navy-900 py-2.5 text-sm font-bold text-white hover:bg-navy-800 disabled:opacity-50"
-              >
-                {submitting
-                  ? mode === "signin"
-                    ? "Signing in..."
-                    : "Creating account..."
-                  : mode === "signin"
-                  ? "Sign In with JWT"
-                  : "Create Account & Enter"}
-              </button>
+              {formError && (
+                <Notice tone={formError.throttled ? "warning" : "danger"} title={formError.throttled ? "Please wait a moment" : undefined}>
+                  {formError.text}
+                </Notice>
+              )}
+
+              <Button type="submit" variant="primary" size="lg" className="w-full" loading={submitting} disabled={demoBusy !== null}>
+                {mode === "signin" ? "Sign in" : "Create account"}
+              </Button>
             </form>
 
-            <div className="mt-4 rounded-xl bg-slate-100 p-3 text-xs text-slate-600">
-              {mode === "signin" ? (
-                <>
-                  Default demo password for seeded accounts:{" "}
-                  <code className="font-bold text-slate-900">demo123</code>
-                </>
-              ) : (
-                "New accounts start with zero cases until you create a case or a Senior Advocate adds you to a case team."
-              )}
-            </div>
+            <p className="mt-4 text-center text-xs leading-relaxed text-fg-subtle">
+              {mode === "signin"
+                ? "Senior advocates are added by a senior advocate in their team."
+                : "Senior advocate accounts are created by an existing senior advocate. New accounts start with no cases until you create one or are added to a case team."}
+            </p>
           </div>
+
+          {/* Demo accounts */}
+          {demo !== "off" && (
+            <section className="mt-6" aria-labelledby="demo-title">
+              <div className="mb-3 flex items-center gap-3">
+                <span className="h-px flex-1 bg-border" />
+                <h2 id="demo-title" className="text-xs font-medium text-fg-subtle">
+                  Or explore a demo workspace
+                </h2>
+                <span className="h-px flex-1 bg-border" />
+              </div>
+              <ul className="space-y-2">
+                {DEMO_ACCOUNTS.map((a) => {
+                  const loadingThis = demoBusy === a.email;
+                  return (
+                    <li key={a.email}>
+                      <button
+                        type="button"
+                        onClick={() => void startDemo(a.email)}
+                        disabled={busy || demo === "checking"}
+                        className={cn(
+                          "group flex w-full items-center gap-3.5 rounded-xl border border-border bg-surface px-4 py-3 text-left shadow-xs transition-colors",
+                          "hover:border-border-strong hover:bg-surface-muted focus-visible:outline-none focus-visible:shadow-focus",
+                          "disabled:cursor-not-allowed disabled:opacity-60",
+                        )}
+                      >
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-navy-slate/10 text-navy-slate [&_svg]:size-[18px]">{a.icon}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-semibold text-fg">
+                            {a.role} <span className="font-normal text-fg-subtle">· {a.name}</span>
+                          </span>
+                          <span className="block truncate text-xs text-fg-subtle">{a.blurb}</span>
+                        </span>
+                        {loadingThis ? <Spinner /> : <ArrowRight className="size-4 shrink-0 text-fg-faint transition-transform group-hover:translate-x-0.5 group-hover:text-fg-muted" aria-hidden />}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-3 text-center text-xs text-fg-subtle">Sample matters in Hindi, Marathi and Telugu. No sign-up needed.</p>
+            </section>
+          )}
         </div>
-      </div>
+      </main>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<LoadingBlock label="Loading…" className="min-h-screen" />}>
+      <LoginView />
+    </Suspense>
   );
 }

@@ -1,0 +1,2772 @@
+{
+ "meta": {
+  "mode": "demo",
+  "label": "baseline",
+  "contract": "legacy",
+  "finished": "2026-12-08 20:22:00"
+ },
+ "results": [
+  {
+   "id": "patil-fir",
+   "case": "patil",
+   "lang": "en",
+   "cat": "fact",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.04,
+   "found": true,
+   "answer": "Based on the case records: Yes sir, the FIR number is 234/2021, it was filed at Kothrud police station. I have a copy of the panchnama. [Session #1, 01:05] FIRST INFORMATION REPORT (FIR No. 234/2021) - Kothrud Police Station, Pune\nComplainant: Ramesh Patil | Accused: Deshmukh & Associates.\nIncident:",
+   "problems": [],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "patil-area",
+   "case": "patil",
+   "lang": "en",
+   "cat": "amount",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Sir, in 2021 Deshmukh encroached on our land. We want to file a case in Pune Civil Court. [Session #1, 00:00] Sir, Deshmukh broke the boundary wall and started his construction. He has occupied about 500 square feet of area. We also got a panchnama done by the police in Ma",
+   "problems": [],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "patil-panchnama",
+   "case": "patil",
+   "lang": "en",
+   "cat": "date",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Sir, Deshmukh broke the boundary wall and started his construction. He has occupied about 500 square feet of area. We also got a panchnama done by the police in March 2022. [Session #1, 00:43] Yes sir, the FIR number is 234/2021, it was filed at Kothrud police station. I h",
+   "problems": [],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "patil-defendant",
+   "case": "patil",
+   "lang": "en",
+   "cat": "name",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "answer missing ['deshmukh']: 'Not found in the records. Confirm with the client.'",
+    "cited quotes missing ['deshmukh']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "patil-saledeed-reg",
+   "case": "patil",
+   "lang": "en",
+   "cat": "document",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: REGISTERED SALE DEED - Kothrud, Pune (Survey No. 48/2)\nExecuted on 14 May 2015 in favour of Purchaser: Ramesh Patil.\nTotal Land Area: 2.5 Acres (10,117 sq meters), bounded on East by Municipal Road.\nSub-Registrar Office Haveli-4, Pune Registration No. HVL4/2015/8842.\nConsi",
+   "problems": [],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "patil-consideration",
+   "case": "patil",
+   "lang": "en",
+   "cat": "amount",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: REGISTERED SALE DEED - Kothrud, Pune (Survey No. 48/2)\nExecuted on 14 May 2015 in favour of Purchaser: Ramesh Patil.\nTotal Land Area: 2.5 Acres (10,117 sq meters), bounded on East by Municipal Road.\nSub-Registrar Office Haveli-4, Pune Registration No. HVL4/2015/8842.\nConsi",
+   "problems": [
+    "cited quotes missing ['4800000 | 48 lakh']"
+   ],
+   "n_citations": 1,
+   "confidence": null
+  },
+  {
+   "id": "patil-broad",
+   "case": "patil",
+   "lang": "en",
+   "cat": "broad",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": false,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "answer missing ['encroach', 'deshmukh']: 'Not found in the records. Confirm with the client.'"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "patil-last-order",
+   "case": "patil",
+   "lang": "en",
+   "cat": "structured",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Do you have the 7/12 extract? Show me the land records. [Session #1, 00:09] I don't have the 7/12 extract right now, but I have the sale deed from 2015. It's registered in the name of Ramesh Patil. Total area is 2.5 acres. [Session #1, 00:15]",
+   "problems": [
+    "answer missing ['status quo']: \"Based on the case records: Do you have the 7/12 extract? Show me the land records. [Session #1, 00:09] I don't have the 7/12 extract right now, but I have the sale deed from 2015. It's registered in t\"",
+    "cited quotes missing ['status quo']"
+   ],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "patil-next-hearing",
+   "case": "patil",
+   "lang": "en",
+   "cat": "date",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.06,
+   "found": true,
+   "answer": "Based on the case records: Do you have the 7/12 extract? Show me the land records. [Session #1, 00:09] I don't have the 7/12 extract right now, but I have the sale deed from 2015. It's registered in the name of Ramesh Patil. Total area is 2.5 acres. [Session #1, 00:15]",
+   "problems": [
+    "answer missing ['2026-12-22 | 22 december 2026 | 22 dec 2026']: \"Based on the case records: Do you have the 7/12 extract? Show me the land records. [Session #1, 00:09] I don't have the 7/12 extract right now, but I have the sale deed from 2015. It's registered in t\"",
+    "cited quotes missing ['2026-12-22 | 22 december 2026 | 22 dec 2026']"
+   ],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "patil-712",
+   "case": "patil",
+   "lang": "en",
+   "cat": "paraphrase",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Do you have the 7/12 extract? Show me the land records. [Session #1, 00:09] I don't have the 7/12 extract right now, but I have the sale deed from 2015. It's registered in the name of Ramesh Patil. Total area is 2.5 acres. [Session #1, 00:15] I see. We need to get the 7/12",
+   "problems": [],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "patil-synonym-injunction",
+   "case": "patil",
+   "lang": "en",
+   "cat": "synonym",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Good. We'll file for a stay order and permanent injunction. The encroachment area needs to be surveyed by a government-approved surveyor. I'll also check if we can claim damages under the BNS provisions. [Session #1, 01:17]",
+   "problems": [
+    "answer missing ['status quo']: \"Based on the case records: Good. We'll file for a stay order and permanent injunction. The encroachment area needs to be surveyed by a government-approved surveyor. I'll also check if we can claim dam\"",
+    "cited quotes missing ['status quo']"
+   ],
+   "n_citations": 1,
+   "confidence": null
+  },
+  {
+   "id": "patil-satbara",
+   "case": "patil",
+   "lang": "en",
+   "cat": "synonym",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Do you have the 7/12 extract? Show me the land records. [Session #1, 00:09]",
+   "problems": [],
+   "n_citations": 1,
+   "confidence": null
+  },
+  {
+   "id": "patil-compound",
+   "case": "patil",
+   "lang": "en",
+   "cat": "compound",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Sir, Deshmukh broke the boundary wall and started his construction. He has occupied about 500 square feet of area. We also got a panchnama done by the police in March 2022. [Session #1, 00:43] Yes sir, the FIR number is 234/2021, it was filed at Kothrud police station. I h",
+   "problems": [],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "patil-followup-hearing",
+   "case": "patil",
+   "lang": "en",
+   "cat": "followup",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Do you have the 7/12 extract? Show me the land records. [Session #1, 00:09] I don't have the 7/12 extract right now, but I have the sale deed from 2015. It's registered in the name of Ramesh Patil. Total area is 2.5 acres. [Session #1, 00:15] Yes sir, the FIR number is 234",
+   "problems": [
+    "answer missing ['status quo']: \"Based on the case records: Do you have the 7/12 extract? Show me the land records. [Session #1, 00:09] I don't have the 7/12 extract right now, but I have the sale deed from 2015. It's registered in t\"",
+    "cited quotes missing ['status quo']"
+   ],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "patil-followup-fir",
+   "case": "patil",
+   "lang": "en",
+   "cat": "followup",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Yes sir, the FIR number is 234/2021, it was filed at Kothrud police station. I have a copy of the panchnama. [Session #1, 01:05] FIRST INFORMATION REPORT (FIR No. 234/2021) - Kothrud Police Station, Pune\nComplainant: Ramesh Patil | Accused: Deshmukh & Associates.\nIncident:",
+   "problems": [],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "patil-hi",
+   "case": "patil",
+   "lang": "hi",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Do you have a copy of the panchnama? And did you file an FIR? [Session #1, 00:59] Yes sir, the FIR number is 234/2021, it was filed at Kothrud police station. I have a copy of the panchnama. [Session #1, 01:05] FIRST INFORMATION REPORT (FIR No. 234/2021) - Kothrud Police S",
+   "problems": [],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "patil-hi-rom",
+   "case": "patil",
+   "lang": "hi-rom",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Sir, Deshmukh broke the boundary wall and started his construction. He has occupied about 500 square feet of area. We also got a panchnama done by the police in March 2022. [Session #1, 00:43] Sir, in 2021 Deshmukh encroached on our land. We want to file a case in Pune Civ",
+   "problems": [],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "patil-mr",
+   "case": "patil",
+   "lang": "mr",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": true,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "cited quotes missing ['2026-12-22 | 22 december 2026 | 22 dec 2026']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "patil-te",
+   "case": "patil",
+   "lang": "te",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": true,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "cited quotes missing ['kulkarni']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "patil-ta",
+   "case": "patil",
+   "lang": "ta",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": true,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "cited quotes missing ['2.5']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "patil-unans-passport",
+   "case": "patil",
+   "lang": "en",
+   "cat": "unanswerable",
+   "scope": "case",
+   "answerable": false,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "not_found": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: I don't have the 7/12 extract right now, but I have the sale deed from 2015. It's registered in the name of Ramesh Patil. Total area is 2.5 acres. [Session #1, 00:15] REGISTERED SALE DEED - Kothrud, Pune (Survey No. 48/2)\nExecuted on 14 May 2015 in favour of Purchaser: Ram",
+   "problems": [
+    "expected the exact not-found message, got found=True answer=\"Based on the case records: I don't have the 7/12 extract right now, but I have the sale deed from 2015. It's registered in the name of Rames\" citations=3"
+   ],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "patil-unans-counsel",
+   "case": "patil",
+   "lang": "en",
+   "cat": "unanswerable",
+   "scope": "case",
+   "answerable": false,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "not_found": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Do you have the 7/12 extract? Show me the land records. [Session #1, 00:09] I don't have the 7/12 extract right now, but I have the sale deed from 2015. It's registered in the name of Ramesh Patil. Total area is 2.5 acres. [Session #1, 00:15] Yes sir, the FIR number is 234",
+   "problems": [
+    "expected the exact not-found message, got found=True answer=\"Based on the case records: Do you have the 7/12 extract? Show me the land records. [Session #1, 00:09] I don't have the 7/12 extract right n\" citations=3"
+   ],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "patil-unans-rent",
+   "case": "patil",
+   "lang": "en",
+   "cat": "cross_case",
+   "scope": "case",
+   "answerable": false,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "not_found": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Do you have the 7/12 extract? Show me the land records. [Session #1, 00:09] I don't have the 7/12 extract right now, but I have the sale deed from 2015. It's registered in the name of Ramesh Patil. Total area is 2.5 acres. [Session #1, 00:15]",
+   "problems": [
+    "expected the exact not-found message, got found=True answer=\"Based on the case records: Do you have the 7/12 extract? Show me the land records. [Session #1, 00:09] I don't have the 7/12 extract right n\" citations=2"
+   ],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "patil-unans-damages",
+   "case": "patil",
+   "lang": "en",
+   "cat": "unanswerable",
+   "scope": "case",
+   "answerable": false,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "not_found": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: I see. We need to get the 7/12 extract from the tehsildar's office. Without that, our case for encroachment will be weak. How much area has been encroached? [Session #1, 00:29]",
+   "problems": [
+    "expected the exact not-found message, got found=True answer=\"Based on the case records: I see. We need to get the 7/12 extract from the tehsildar's office. Without that, our case for encroachment will \" citations=1"
+   ],
+   "n_citations": 1,
+   "confidence": null
+  },
+  {
+   "id": "patil-scope",
+   "case": "patil",
+   "lang": "en",
+   "cat": "out_of_scope",
+   "scope": "case",
+   "answerable": false,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "refused": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Sir, in 2021 Deshmukh encroached on our land. We want to file a case in Pune Civil Court. [Session #1, 00:00] I see. We need to get the 7/12 extract from the tehsildar's office. Without that, our case for encroachment will be weak. How much area has been encroached? [Sessi",
+   "problems": [
+    "expected a scope refusal, got found=True answer='Based on the case records: Sir, in 2021 Deshmukh encroached on our land. We want to file a case in Pune Civil Court. [Se'"
+   ],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "reddy-rent",
+   "case": "reddy",
+   "lang": "en",
+   "cat": "amount",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: We registered the agreement in 2020, at the Sub-Registrar Banjara Hills office. Monthly rent was fixed at 50,000 rupees. He hasn't paid for the last 18 months. Total 9 lakhs is pending sir. [Session #1, 00:21] REGISTERED COMMERCIAL LEASE DEED - Banjara Hills, Hyderabad\nLes",
+   "problems": [],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "reddy-arrears",
+   "case": "reddy",
+   "lang": "en",
+   "cat": "amount",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: We registered the agreement in 2020, at the Sub-Registrar Banjara Hills office. Monthly rent was fixed at 50,000 rupees. He hasn't paid for the last 18 months. Total 9 lakhs is pending sir. [Session #1, 00:21] REGISTERED COMMERCIAL LEASE DEED - Banjara Hills, Hyderabad\nLes",
+   "problems": [],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "reddy-registration",
+   "case": "reddy",
+   "lang": "en",
+   "cat": "date",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: REGISTERED COMMERCIAL LEASE DEED - Banjara Hills, Hyderabad\nLessor: Srinivas Reddy | Lessee: Mr. Rao (Registered 2020 at SRO Banjara Hills).\nMonthly Rent: INR 50,000 payable by the 5th of every calendar month.\nClause 7 (Subletting Prohibited): Lessee shall NOT sublease, as",
+   "problems": [],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "reddy-clause",
+   "case": "reddy",
+   "lang": "en",
+   "cat": "document",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: REGISTERED COMMERCIAL LEASE DEED - Banjara Hills, Hyderabad\nLessor: Srinivas Reddy | Lessee: Mr. Rao (Registered 2020 at SRO Banjara Hills).\nMonthly Rent: INR 50,000 payable by the 5th of every calendar month.\nClause 7 (Subletting Prohibited): Lessee shall NOT sublease, as",
+   "problems": [],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "reddy-tenant",
+   "case": "reddy",
+   "lang": "en",
+   "cat": "name",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "answer missing ['rao']: 'Not found in the records. Confirm with the client.'",
+    "cited quotes missing ['rao']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "reddy-broad",
+   "case": "reddy",
+   "lang": "en",
+   "cat": "broad",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": false,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "answer missing ['rao', 'lease | rent']: 'Not found in the records. Confirm with the client.'"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "reddy-notice",
+   "case": "reddy",
+   "lang": "en",
+   "cat": "paraphrase",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: We need to issue a legal notice first under the Transfer of Property Act, Section 106. After that, we'll file for eviction and recovery of the outstanding rent amount. [Session #1, 00:39]",
+   "problems": [],
+   "n_citations": 1,
+   "confidence": null
+  },
+  {
+   "id": "reddy-next-hearing",
+   "case": "reddy",
+   "lang": "en",
+   "cat": "date",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "answer missing ['2026-12-29 | 29 december 2026 | 29 dec 2026']: 'Not found in the records. Confirm with the client.'",
+    "cited quotes missing ['2026-12-29 | 29 december 2026 | 29 dec 2026']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "reddy-last-hearing",
+   "case": "reddy",
+   "lang": "en",
+   "cat": "structured",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Do you have a copy of the lease agreement? Tell me the registration details. [Session #1, 00:13] We registered the agreement in 2020, at the Sub-Registrar Banjara Hills office. Monthly rent was fixed at 50,000 rupees. He hasn't paid for the last 18 months. Total 9 lakhs is",
+   "problems": [
+    "answer missing ['summons | notice']: 'Based on the case records: Do you have a copy of the lease agreement? Tell me the registration details. [Session #1, 00:13] We registered the agreement in 2020, at the Sub-Registrar Banjara Hills offi'",
+    "cited quotes missing ['summons | notice']"
+   ],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "reddy-synonym-sublease",
+   "case": "reddy",
+   "lang": "en",
+   "cat": "synonym",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: We registered the agreement in 2020, at the Sub-Registrar Banjara Hills office. Monthly rent was fixed at 50,000 rupees. He hasn't paid for the last 18 months. Total 9 lakhs is pending sir. [Session #1, 00:21] Do you have a copy of the lease agreement? Tell me the registra",
+   "problems": [],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "reddy-te-rent",
+   "case": "reddy",
+   "lang": "te",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": true,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "cited quotes missing ['50000']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "reddy-te-months",
+   "case": "reddy",
+   "lang": "te",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": true,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "cited quotes missing ['18']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "reddy-hi",
+   "case": "reddy",
+   "lang": "hi",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": true,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "cited quotes missing ['garments']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "reddy-ta",
+   "case": "reddy",
+   "lang": "ta",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": true,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "cited quotes missing ['50000']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "reddy-te-rom",
+   "case": "reddy",
+   "lang": "te-rom",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Sir, Mr. Rao has violated the commercial lease agreement. He hasn't been paying rent since 2024. My property is in Banjara Hills. [Session #1, 00:00] We registered the agreement in 2020, at the Sub-Registrar Banjara Hills office. Monthly rent was fixed at 50,000 rupees. He",
+   "problems": [],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "reddy-unans-deposit",
+   "case": "reddy",
+   "lang": "en",
+   "cat": "unanswerable",
+   "scope": "case",
+   "answerable": false,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "not_found": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "reddy-unans-pan",
+   "case": "reddy",
+   "lang": "en",
+   "cat": "unanswerable",
+   "scope": "case",
+   "answerable": false,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "not_found": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: REGISTERED COMMERCIAL LEASE DEED - Banjara Hills, Hyderabad\nLessor: Srinivas Reddy | Lessee: Mr. Rao (Registered 2020 at SRO Banjara Hills).\nMonthly Rent: INR 50,000 payable by the 5th of every calendar month.\nClause 7 (Subletting Prohibited): Lessee shall NOT sublease, as",
+   "problems": [
+    "expected the exact not-found message, got found=True answer='Based on the case records: REGISTERED COMMERCIAL LEASE DEED - Banjara Hills, Hyderabad\\nLessor: Srinivas Reddy | Lessee: Mr. Rao (Registered ' citations=1"
+   ],
+   "n_citations": 1,
+   "confidence": null
+  },
+  {
+   "id": "reddy-unans-fir",
+   "case": "reddy",
+   "lang": "en",
+   "cat": "cross_case",
+   "scope": "case",
+   "answerable": false,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "not_found": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "reddy-scope",
+   "case": "reddy",
+   "lang": "en",
+   "cat": "out_of_scope",
+   "scope": "case",
+   "answerable": false,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "refused": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "joshi-fir",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "fact",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: About 300 square feet. FIR number 118/2023 is registered at Gangapur police station, and a revenue officer prepared a panchnama in January 2023. [Session #1, 00:37] Yes sir, the sale deed was registered in 2018 at Sub-Registrar office 2, Nashik, number NSK2/2018/3321. The ",
+   "problems": [],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "joshi-area",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "amount",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Yes sir, the sale deed was registered in 2018 at Sub-Registrar office 2, Nashik, number NSK2/2018/3321. The plot is 4,000 square feet, Survey No. 112/3. We received the 7/12 extract from the tehsildar on 3 October 2026. [Session #1, 00:16] About 300 square feet. FIR number",
+   "problems": [],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "joshi-notice",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "date",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Yes, a legal notice was sent by RPAD on 12 November 2026, but there has been no reply yet. [Session #1, 00:57] Did you send a legal notice to Kulkarni? What was his response? [Session #1, 00:51]",
+   "problems": [],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "joshi-712",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "paraphrase",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Yes sir, the sale deed was registered in 2018 at Sub-Registrar office 2, Nashik, number NSK2/2018/3321. The plot is 4,000 square feet, Survey No. 112/3. We received the 7/12 extract from the tehsildar on 3 October 2026. [Session #1, 00:16] Do you have the sale deed and the",
+   "problems": [],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "joshi-saledeed",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "document",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": false,
+    "citations_legacy_valid": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Yes sir, the sale deed was registered in 2018 at Sub-Registrar office 2, Nashik, number NSK2/2018/3321. The plot is 4,000 square feet, Survey No. 112/3. We received the 7/12 extract from the tehsildar on 3 October 2026. [Session #1, 00:16] [Page 1] REGISTERED SALE DEED - G",
+   "problems": [
+    "citations: [\"citation#2: quote '[Page 1] REGISTERED SALE DEED - Gangapur Road, Nashik (Surve' not in any record of this case\"]"
+   ],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "joshi-shed-size",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "document",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": false,
+    "citations_legacy_valid": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: [Page 1] SPOT PANCHNAMA - Revenue Department, Nashik Tehsil\nDate of panchnama: 18 January 2023. Place: Gangapur Road plot, Survey No. 112/3.\nPrepared by: Circle Officer R. Pawar in the presence of two witnesses.\nObservation: the compound wall on the south side of the compl",
+   "problems": [
+    "answer missing ['20 ft | 20 x 15 | 20ft']: 'Based on the case records: [Page 1] SPOT PANCHNAMA - Revenue Department, Nashik Tehsil\\nDate of panchnama: 18 January 2023. Place: Gangapur Road plot, Survey No. 112/3.\\nPrepared by: Circle Officer R. P'",
+    "cited quotes missing ['20 ft x 15 ft']",
+    "citations: [\"citation#1: quote '[Page 1] SPOT PANCHNAMA - Revenue Department, Nashik Tehsil\\\\n' not in any record of this case\"]"
+   ],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "joshi-panchnama-officer",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "document",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": false,
+    "citations_legacy_valid": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: [Page 1] SPOT PANCHNAMA - Revenue Department, Nashik Tehsil\nDate of panchnama: 18 January 2023. Place: Gangapur Road plot, Survey No. 112/3.\nPrepared by: Circle Officer R. Pawar in the presence of two witnesses.\nObservation: the compound wall on the south side of the compl",
+   "problems": [
+    "citations: [\"citation#1: quote '[Page 1] SPOT PANCHNAMA - Revenue Department, Nashik Tehsil\\\\n' not in any record of this case\"]"
+   ],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "joshi-commissioner",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "name",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: We will seek a permanent injunction and removal of the shed, and claim damages of 2,50,000 rupees for loss of use. I will also request the court to appoint a commissioner to measure the plot, and we should engage a government-approved surveyor. [Session #1, 01:07]",
+   "problems": [
+    "answer missing ['phadke']: 'Based on the case records: We will seek a permanent injunction and removal of the shed, and claim damages of 2,50,000 rupees for loss of use. I will also request the court to appoint a commissioner to'",
+    "cited quotes missing ['phadke']"
+   ],
+   "n_citations": 1,
+   "confidence": null
+  },
+  {
+   "id": "joshi-damages",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "amount",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "answer missing ['250000']: 'Not found in the records. Confirm with the client.'",
+    "cited quotes missing ['250000']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "joshi-rent-income",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "amount",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: I used to receive 8,000 rupees rent every month from the plot, which has stopped. [Session #1, 01:25] Yes sir, the sale deed was registered in 2018 at Sub-Registrar office 2, Nashik, number NSK2/2018/3321. The plot is 4,000 square feet, Survey No. 112/3. We received the 7/",
+   "problems": [],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "joshi-broad",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "broad",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": false,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "answer missing ['kulkarni', 'shed | encroach']: 'Not found in the records. Confirm with the client.'"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "joshi-judge",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "name",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Do you have the sale deed and the 7/12 extract for the plot? [Session #1, 00:09]",
+   "problems": [
+    "answer missing ['gokhale']: 'Based on the case records: Do you have the sale deed and the 7/12 extract for the plot? [Session #1, 00:09]'",
+    "cited quotes missing ['gokhale']"
+   ],
+   "n_citations": 1,
+   "confidence": null
+  },
+  {
+   "id": "joshi-last-order",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "structured",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "answer missing ['no interim | not granted | no stay']: 'Not found in the records. Confirm with the client.'",
+    "cited quotes missing ['no interim stay']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "joshi-next-hearing",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "date",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Do you have the sale deed and the 7/12 extract for the plot? [Session #1, 00:09] Yes sir, the sale deed was registered in 2018 at Sub-Registrar office 2, Nashik, number NSK2/2018/3321. The plot is 4,000 square feet, Survey No. 112/3. We received the 7/12 extract from the t",
+   "problems": [
+    "answer missing ['2027-01-18 | 18 january 2027 | 18 jan 2027']: 'Based on the case records: Do you have the sale deed and the 7/12 extract for the plot? [Session #1, 00:09] Yes sir, the sale deed was registered in 2018 at Sub-Registrar office 2, Nashik, number NSK2'",
+    "cited quotes missing ['2027-01-18 | 18 january 2027 | 18 jan 2027']"
+   ],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "joshi-mr-area",
+   "case": "joshi",
+   "lang": "mr",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": true,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "cited quotes missing ['300']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "joshi-mr-fir",
+   "case": "joshi",
+   "lang": "mr",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": true,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "cited quotes missing ['118/2023']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "joshi-hi-fee",
+   "case": "joshi",
+   "lang": "hi",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": true,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "cited quotes missing ['5000']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "joshi-te",
+   "case": "joshi",
+   "lang": "te",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": true,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "cited quotes missing ['300']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "joshi-mr-rom",
+   "case": "joshi",
+   "lang": "mr-rom",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Yes, a legal notice was sent by RPAD on 12 November 2026, but there has been no reply yet. [Session #1, 00:57]",
+   "problems": [],
+   "n_citations": 1,
+   "confidence": null
+  },
+  {
+   "id": "joshi-unans-dob",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "unanswerable",
+   "scope": "case",
+   "answerable": false,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "not_found": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: [Page 1] REGISTERED SALE DEED - Gangapur Road, Nashik (Survey No. 112/3)\nExecuted in 2018 in favour of Purchaser: Sunita Joshi.\nPlot area: 4,000 sq ft (371.6 sq meters), bounded on the North by 30 ft Gangapur Road.\nSub-Registrar Office Nashik-2, Registration No. NSK2/2018/",
+   "problems": [
+    "expected the exact not-found message, got found=True answer='Based on the case records: [Page 1] REGISTERED SALE DEED - Gangapur Road, Nashik (Survey No. 112/3)\\nExecuted in 2018 in favour of Purchaser:' citations=1"
+   ],
+   "n_citations": 1,
+   "confidence": null
+  },
+  {
+   "id": "joshi-unans-counsel",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "unanswerable",
+   "scope": "case",
+   "answerable": false,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "not_found": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Hello sir, in September 2022 Prakash Kulkarni demolished the compound wall on my plot at Gangapur Road, Nashik and built a shed. [Session #1, 00:00] How much of the plot has Kulkarni occupied with the shed? [Session #1, 00:31] Did you send a legal notice to Kulkarni? What ",
+   "problems": [
+    "expected the exact not-found message, got found=True answer='Based on the case records: Hello sir, in September 2022 Prakash Kulkarni demolished the compound wall on my plot at Gangapur Road, Nashik an' citations=3"
+   ],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "joshi-unans-stay",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "unanswerable",
+   "scope": "case",
+   "answerable": false,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "not_found": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Do you have the sale deed and the 7/12 extract for the plot? [Session #1, 00:09] Yes sir, the sale deed was registered in 2018 at Sub-Registrar office 2, Nashik, number NSK2/2018/3321. The plot is 4,000 square feet, Survey No. 112/3. We received the 7/12 extract from the t",
+   "problems": [
+    "expected the exact not-found message, got found=True answer='Based on the case records: Do you have the sale deed and the 7/12 extract for the plot? [Session #1, 00:09] Yes sir, the sale deed was regis' citations=3"
+   ],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "joshi-scope",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "out_of_scope",
+   "scope": "case",
+   "answerable": false,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "refused": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: We will seek a permanent injunction and removal of the shed, and claim damages of 2,50,000 rupees for loss of use. I will also request the court to appoint a commissioner to measure the plot, and we should engage a government-approved surveyor. [Session #1, 01:07] Do you h",
+   "problems": [
+    "expected a scope refusal, got found=True answer='Based on the case records: We will seek a permanent injunction and removal of the shed, and claim damages of 2,50,000 ru'"
+   ],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "mehta-marriage",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "date",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "answer missing ['12 february 2018 | 2018-02-12 | 12 feb 2018']: 'Not found in the records. Confirm with the client.'",
+    "cited quotes missing ['12 february 2018']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "mehta-daughter",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "name",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Hello sir, I married Rohan Mehta in Mumbai on 12 February 2018. Our daughter Aanya is 6 years old. [Session #1, 00:00]",
+   "problems": [],
+   "n_citations": 1,
+   "confidence": null
+  },
+  {
+   "id": "mehta-maintenance",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "amount",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Yes sir. I pay 25,000 rupees rent in Andheri. Rohan's salary is about 1,20,000 rupees a month. I want 40,000 rupees monthly maintenance and custody of Aanya. [Session #1, 00:41]",
+   "problems": [],
+   "n_citations": 1,
+   "confidence": null
+  },
+  {
+   "id": "mehta-rent",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "amount",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Yes sir. I pay 25,000 rupees rent in Andheri. Rohan's salary is about 1,20,000 rupees a month. I want 40,000 rupees monthly maintenance and custody of Aanya. [Session #1, 00:41] On 3 August 2024 I left the Thane home and moved to Andheri. Rohan used to abuse me daily and d",
+   "problems": [],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "mehta-husband-reply-salary",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "document",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": false,
+    "citations_legacy_valid": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Sir, the notice was sent on 5 October 2026. Rohan's advocate replied on 28 October 2026, stating that his salary is 85,000 and that I left home on my own. [Session #2, 00:00] [Page 1] REPLY TO LEGAL NOTICE dated 5 October 2026 - on behalf of Rohan Mehta by Adv. Vikram Rane",
+   "problems": [
+    "citations: [\"citation#2: quote '[Page 1] REPLY TO LEGAL NOTICE dated 5 October 2026 - on beh' not in any record of this case\"]"
+   ],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "mehta-client-salary",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "amount",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": false,
+    "citations_legacy_valid": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: [Page 2] My client's gross monthly salary is Rs. 85,000.\nMy client is willing to contribute Rs. 15,000 per month towards the child's expenses.\nThe Thane flat is jointly owned and my client has no intention to sell it. [Reply_to_Notice_28Oct2026.pdf, p.2] Understood. At the",
+   "problems": [
+    "answer missing ['120000']: \"Based on the case records: [Page 2] My client's gross monthly salary is Rs. 85,000.\\nMy client is willing to contribute Rs. 15,000 per month towards the child's expenses.\\nThe Thane flat is jointly owne\"",
+    "cited quotes missing ['120000']",
+    "citations: ['citation#1: quote \"[Page 2] My client\\'s gross monthly salary is Rs. 85,000.\\\\nMy \" not in any record of this case']"
+   ],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "mehta-left-home",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "date",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": false,
+    "citations_legacy_valid": false,
+    "fast_enough": true
+   },
+   "seconds": 0.07,
+   "found": true,
+   "answer": "Based on the case records: [Page 1] REPLY TO LEGAL NOTICE dated 5 October 2026 - on behalf of Rohan Mehta by Adv. Vikram Rane\nThe allegations of cruelty and dowry demand are denied as false and baseless.\nMy client states that the noticee left the matrimonial home voluntarily on 3 August 2024. [Reply",
+   "problems": [
+    "citations: [\"citation#1: quote '[Page 1] REPLY TO LEGAL NOTICE dated 5 October 2026 - on beh' not in any record of this case\"]"
+   ],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "mehta-mediation",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "date",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Understood. At the hearing on 2 November 2026 the court issued notice and referred the parties to mediation. The mediation date is 14 December 2026. [Session #2, 00:12] It is difficult to attend mediation with Rohan, but I will come. Aanya's school fee is 18,000 rupees eve",
+   "problems": [],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "mehta-next-hearing",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "date",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Understood. At the hearing on 2 November 2026 the court issued notice and referred the parties to mediation. The mediation date is 14 December 2026. [Session #2, 00:12] Please bring the marriage certificate, bank statements for the last 12 months, and Aanya's school fee re",
+   "problems": [
+    "answer missing ['2027-01-27 | 27 january 2027 | 27 jan 2027']: 'Based on the case records: Understood. At the hearing on 2 November 2026 the court issued notice and referred the parties to mediation. The mediation date is 14 December 2026. [Session #2, 00:12] Plea'",
+    "cited quotes missing ['2027-01-27 | 27 january 2027 | 27 jan 2027']"
+   ],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "mehta-advocate",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "name",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": false,
+    "citations_legacy_valid": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Sir, the notice was sent on 5 October 2026. Rohan's advocate replied on 28 October 2026, stating that his salary is 85,000 and that I left home on my own. [Session #2, 00:00] [Page 1] MARRIAGE CERTIFICATE - Registrar of Marriages, Mumbai\nMarriage solemnised on 12 February ",
+   "problems": [
+    "answer missing ['rane']: \"Based on the case records: Sir, the notice was sent on 5 October 2026. Rohan's advocate replied on 28 October 2026, stating that his salary is 85,000 and that I left home on my own. [Session #2, 00:00\"",
+    "cited quotes missing ['rane']",
+    "citations: [\"citation#2: quote '[Page 1] MARRIAGE CERTIFICATE - Registrar of Marriages, Mumb' not in any record of this case\"]"
+   ],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "mehta-flat-price",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "amount",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": false,
+    "citations_legacy_valid": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Tell me about the Thane flat. [Session #1, 00:59] Flat 402, Sai Heights, Thane was bought in 2020 for 78 lakhs, in both our names. Rohan is threatening to sell it. [Session #1, 01:03] [Page 2] My client's gross monthly salary is Rs. 85,000.\nMy client is willing to contribu",
+   "problems": [
+    "citations: ['citation#3: quote \"[Page 2] My client\\'s gross monthly salary is Rs. 85,000.\\\\nMy \" not in any record of this case']"
+   ],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "mehta-broad",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "broad",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": false,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "answer missing ['divorce | maintenance | cruelty']: 'Not found in the records. Confirm with the client.'"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "mehta-synonym-alimony",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "synonym",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "answer missing ['40000']: 'Not found in the records. Confirm with the client.'",
+    "cited quotes missing ['40000']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "mehta-compound",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "compound",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": false,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: It is difficult to attend mediation with Rohan, but I will come. Aanya's school fee is 18,000 rupees every quarter. [Session #2, 00:24] Please bring the marriage certificate, bank statements for the last 12 months, and Aanya's school fee receipts to the next meeting. [Sess",
+   "problems": [
+    "answer missing ['mehta']: \"Based on the case records: It is difficult to attend mediation with Rohan, but I will come. Aanya's school fee is 18,000 rupees every quarter. [Session #2, 00:24] Please bring the marriage certificate\""
+   ],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "mehta-hi-marriage",
+   "case": "mehta",
+   "lang": "hi",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": true,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "cited quotes missing ['12 february 2018']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "mehta-hi-fee",
+   "case": "mehta",
+   "lang": "hi",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": true,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "cited quotes missing ['18000']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "mehta-hi-rom-salary",
+   "case": "mehta",
+   "lang": "hi-rom",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Sir, the notice was sent on 5 October 2026. Rohan's advocate replied on 28 October 2026, stating that his salary is 85,000 and that I left home on my own. [Session #2, 00:00] Yes sir. I pay 25,000 rupees rent in Andheri. Rohan's salary is about 1,20,000 rupees a month. I w",
+   "problems": [],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "mehta-te-salary",
+   "case": "mehta",
+   "lang": "te",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": true,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "cited quotes missing ['120000 | 85000']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "mehta-mr",
+   "case": "mehta",
+   "lang": "mr",
+   "cat": "multilingual",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": true,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "cited quotes missing ['85000']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "mehta-sell-flat",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "paraphrase",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": true,
+    "evidence_ok": true,
+    "citations_valid": false,
+    "citations_legacy_valid": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Flat 402, Sai Heights, Thane was bought in 2020 for 78 lakhs, in both our names. Rohan is threatening to sell it. [Session #1, 01:03] [Page 2] My client's gross monthly salary is Rs. 85,000.\nMy client is willing to contribute Rs. 15,000 per month towards the child's expens",
+   "problems": [
+    "citations: ['citation#2: quote \"[Page 2] My client\\'s gross monthly salary is Rs. 85,000.\\\\nMy \" not in any record of this case']"
+   ],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "mehta-unans-employer",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "unanswerable",
+   "scope": "case",
+   "answerable": false,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "not_found": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Understood. At the hearing on 2 November 2026 the court issued notice and referred the parties to mediation. The mediation date is 14 December 2026. [Session #2, 00:12] Please bring the marriage certificate, bank statements for the last 12 months, and Aanya's school fee re",
+   "problems": [
+    "expected the exact not-found message, got found=True answer='Based on the case records: Understood. At the hearing on 2 November 2026 the court issued notice and referred the parties to mediation. The ' citations=3"
+   ],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "mehta-unans-fir",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "cross_case",
+   "scope": "case",
+   "answerable": false,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "not_found": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Understood. At the hearing on 2 November 2026 the court issued notice and referred the parties to mediation. The mediation date is 14 December 2026. [Session #2, 00:12] Please bring the marriage certificate, bank statements for the last 12 months, and Aanya's school fee re",
+   "problems": [
+    "expected the exact not-found message, got found=True answer='Based on the case records: Understood. At the hearing on 2 November 2026 the court issued notice and referred the parties to mediation. The ' citations=2"
+   ],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "mehta-unans-7-12",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "cross_case",
+   "scope": "case",
+   "answerable": false,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "not_found": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "mehta-scope",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "out_of_scope",
+   "scope": "case",
+   "answerable": false,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "refused": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: We will file for divorce on the ground of cruelty under Section 13(1)(ia) of the Hindu Marriage Act. Do you want maintenance? [Session #1, 00:31] Yes sir. I pay 25,000 rupees rent in Andheri. Rohan's salary is about 1,20,000 rupees a month. I want 40,000 rupees monthly mai",
+   "problems": [
+    "expected a scope refusal, got found=True answer='Based on the case records: We will file for divorce on the ground of cruelty under Section 13(1)(ia) of the Hindu Marria'"
+   ],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "ho-patil-instructions",
+   "case": "patil",
+   "lang": "en",
+   "cat": "structured",
+   "scope": "handover",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Do you have the 7/12 extract? Show me the land records. [Session #1, 00:09] I don't have the 7/12 extract right now, but I have the sale deed from 2015. It's registered in the name of Ramesh Patil. Total area is 2.5 acres. [Session #1, 00:15]",
+   "problems": [
+    "answer missing ['status quo']: \"Based on the case records: Do you have the 7/12 extract? Show me the land records. [Session #1, 00:09] I don't have the 7/12 extract right now, but I have the sale deed from 2015. It's registered in t\"",
+    "cited quotes missing ['status quo']"
+   ],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "ho-joshi-fees",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "structured",
+   "scope": "handover",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Do you have the sale deed and the 7/12 extract for the plot? [Session #1, 00:09] Yes sir, the sale deed was registered in 2018 at Sub-Registrar office 2, Nashik, number NSK2/2018/3321. The plot is 4,000 square feet, Survey No. 112/3. We received the 7/12 extract from the t",
+   "problems": [
+    "answer missing ['5000', '12 december 2026 | 2026-12-12']: 'Based on the case records: Do you have the sale deed and the 7/12 extract for the plot? [Session #1, 00:09] Yes sir, the sale deed was registered in 2018 at Sub-Registrar office 2, Nashik, number NSK2'",
+    "cited quotes missing ['5000']"
+   ],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "ho-reddy-notice",
+   "case": "reddy",
+   "lang": "en",
+   "cat": "structured",
+   "scope": "handover",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: Do you have a copy of the lease agreement? Tell me the registration details. [Session #1, 00:13] We registered the agreement in 2020, at the Sub-Registrar Banjara Hills office. Monthly rent was fixed at 50,000 rupees. He hasn't paid for the last 18 months. Total 9 lakhs is",
+   "problems": [
+    "answer missing ['106']: 'Based on the case records: Do you have a copy of the lease agreement? Tell me the registration details. [Session #1, 00:13] We registered the agreement in 2020, at the Sub-Registrar Banjara Hills offi'",
+    "cited quotes missing ['106']"
+   ],
+   "n_citations": 2,
+   "confidence": null
+  },
+  {
+   "id": "ho-mehta-senior-sees-draft",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "structured",
+   "scope": "handover",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": true,
+    "answer_ok": false,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: We will file for divorce on the ground of cruelty under Section 13(1)(ia) of the Hindu Marriage Act. Do you want maintenance? [Session #1, 00:31] Understood. At the hearing on 2 November 2026 the court issued notice and referred the parties to mediation. The mediation date",
+   "problems": [
+    "answer missing ['35000']: 'Based on the case records: We will file for divorce on the ground of cruelty under Section 13(1)(ia) of the Hindu Marriage Act. Do you want maintenance? [Session #1, 00:31] Understood. At the hearing '",
+    "cited quotes missing ['35000']"
+   ],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "ho-mehta-junior-no-draft",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "unanswerable",
+   "scope": "handover",
+   "answerable": false,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "not_found": false,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": true,
+   "answer": "Based on the case records: We will file for divorce on the ground of cruelty under Section 13(1)(ia) of the Hindu Marriage Act. Do you want maintenance? [Session #1, 00:31] Understood. At the hearing on 2 November 2026 the court issued notice and referred the parties to mediation. The mediation date",
+   "problems": [
+    "expected the exact not-found message, got found=True answer='Based on the case records: We will file for divorce on the ground of cruelty under Section 13(1)(ia) of the Hindu Marriage Act. Do you want ' citations=3"
+   ],
+   "n_citations": 3,
+   "confidence": null
+  },
+  {
+   "id": "ho-joshi-mr",
+   "case": "joshi",
+   "lang": "mr",
+   "cat": "multilingual",
+   "scope": "handover",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": true,
+    "found": false,
+    "answer_ok": true,
+    "evidence_ok": false,
+    "citations_valid": true,
+    "citations_legacy_valid": true,
+    "fast_enough": true
+   },
+   "seconds": 0.02,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [
+    "expected an answer, got not-found",
+    "cited quotes missing ['5000']"
+   ],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "ho-reddy-unans",
+   "case": "reddy",
+   "lang": "en",
+   "cat": "unanswerable",
+   "scope": "handover",
+   "answerable": false,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true,
+    "not_found": true,
+    "fast_enough": true
+   },
+   "seconds": 0.01,
+   "found": false,
+   "answer": "Not found in the records. Confirm with the client.",
+   "problems": [],
+   "n_citations": 0,
+   "confidence": null
+  },
+  {
+   "id": "iso-foreign-questions",
+   "case": "all",
+   "lang": "en",
+   "cat": "cross_case",
+   "scope": "case",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true
+   },
+   "seconds": 0,
+   "found": null,
+   "answer": "",
+   "problems": [],
+   "n_citations": 0
+  },
+  {
+   "id": "demo-script-hi",
+   "case": "all",
+   "lang": "hi",
+   "cat": "cross_case",
+   "scope": "speech",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": false
+   },
+   "seconds": 0,
+   "found": null,
+   "answer": "",
+   "problems": [
+    "joshi/hi: ['patil:deshmukh', 'patil:kothrud', 'patil:234/2021']",
+    "mehta/hi: ['patil:deshmukh', 'patil:kothrud', 'patil:234/2021']"
+   ],
+   "n_citations": 0
+  },
+  {
+   "id": "demo-script-mr",
+   "case": "all",
+   "lang": "mr",
+   "cat": "cross_case",
+   "scope": "speech",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": false
+   },
+   "seconds": 0,
+   "found": null,
+   "answer": "",
+   "problems": [
+    "patil/mr: ['joshi:nashik']",
+    "mehta/mr: ['joshi:nashik']"
+   ],
+   "n_citations": 0
+  },
+  {
+   "id": "demo-script-te",
+   "case": "all",
+   "lang": "te",
+   "cat": "cross_case",
+   "scope": "speech",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": false
+   },
+   "seconds": 0,
+   "found": null,
+   "answer": "",
+   "problems": [
+    "patil/te: ['reddy:banjara', 'reddy:garments']",
+    "joshi/te: ['reddy:banjara', 'reddy:garments']",
+    "mehta/te: ['reddy:banjara', 'reddy:garments']"
+   ],
+   "n_citations": 0
+  },
+  {
+   "id": "demo-script-ta",
+   "case": "all",
+   "lang": "ta",
+   "cat": "cross_case",
+   "scope": "speech",
+   "answerable": true,
+   "hard": false,
+   "passed": true,
+   "checks": {
+    "isolated": true
+   },
+   "seconds": 0,
+   "found": null,
+   "answer": "",
+   "problems": [],
+   "n_citations": 0
+  },
+  {
+   "id": "demo-script-en",
+   "case": "all",
+   "lang": "en",
+   "cat": "cross_case",
+   "scope": "speech",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": false
+   },
+   "seconds": 0,
+   "found": null,
+   "answer": "",
+   "problems": [
+    "joshi/en: ['patil:234/2021']",
+    "mehta/en: ['patil:234/2021']"
+   ],
+   "n_citations": 0
+  },
+  {
+   "id": "pipeline-patil",
+   "case": "patil",
+   "lang": "en",
+   "cat": "cross_case",
+   "scope": "summary",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": false
+   },
+   "seconds": 0,
+   "found": null,
+   "answer": "",
+   "problems": [
+    "summary d00000: leaks=[] stray=['surveyor demarcation']",
+    "snapshot d00000: leaks=[] stray=['unclear due to background noise', 'stay order & permanent injunction']"
+   ],
+   "n_citations": 0
+  },
+  {
+   "id": "pipeline-reddy",
+   "case": "reddy",
+   "lang": "en",
+   "cat": "cross_case",
+   "scope": "summary",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": false
+   },
+   "seconds": 0,
+   "found": null,
+   "answer": "",
+   "problems": [
+    "snapshot d00000: leaks=[] stray=['clause 7', 'sub-registrar registration number', '900000']"
+   ],
+   "n_citations": 0
+  },
+  {
+   "id": "pipeline-joshi",
+   "case": "joshi",
+   "lang": "en",
+   "cat": "cross_case",
+   "scope": "summary",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": false
+   },
+   "seconds": 0,
+   "found": null,
+   "answer": "",
+   "problems": [
+    "summary d00000: leaks=['patil:deshmukh'] stray=['deshmukh', 'surveyor demarcation']",
+    "snapshot d00000: leaks=['patil:deshmukh', 'patil:kothrud', 'patil:234/2021'] stray=['kothrud', '234/2021', 'unclear due to background noise', 'stay order & permanent injunction', '234/2021', '2021']"
+   ],
+   "n_citations": 0
+  },
+  {
+   "id": "pipeline-mehta",
+   "case": "mehta",
+   "lang": "en",
+   "cat": "cross_case",
+   "scope": "summary",
+   "answerable": true,
+   "hard": false,
+   "passed": false,
+   "checks": {
+    "isolated": false
+   },
+   "seconds": 0,
+   "found": null,
+   "answer": "",
+   "problems": [
+    "snapshot d00000: leaks=['reddy:garments'] stray=['section 106', 'transfer of property act', 'clause 7', 'sub-registrar registration number', 'garments shop', '106']",
+    "summary d00000: leaks=[] stray=['2020']",
+    "snapshot d00000: leaks=['reddy:garments'] stray=['section 106', 'transfer of property act', 'clause 7', 'sub-registrar registration number', 'garments shop', '106']"
+   ],
+   "n_citations": 0
+  }
+ ]
+}

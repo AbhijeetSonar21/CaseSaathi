@@ -7,9 +7,33 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends gcc libpq-dev && \
     rm -rf /var/lib/apt/lists/*
 
+# Document engine: headless LibreOffice (DOCX -> PDF so preview and export cannot
+# disagree), Noto fonts for every Indian script, Liberation (metric-compatible with
+# Times New Roman) and poppler (page images / text for checks). Kept in its own layer.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        libreoffice-writer \
+        fontconfig \
+        fonts-noto-core \
+        fonts-liberation \
+        fonts-dejavu-core \
+        poppler-utils && \
+    fc-cache -f && \
+    rm -rf /var/lib/apt/lists/*
+
+# Reading scanned pages on this computer: Tesseract with the Indian-language data (Devanagari for Hindi and
+# Marathi, Telugu, Tamil, Kannada, Malayalam, Bengali, Gujarati, Punjabi, Odia, Urdu) plus English and script
+# detection. Used when no cloud reader is configured or it fails.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        tesseract-ocr tesseract-ocr-eng tesseract-ocr-osd \
+        tesseract-ocr-hin tesseract-ocr-mar tesseract-ocr-tel tesseract-ocr-tam tesseract-ocr-kan \
+        tesseract-ocr-mal tesseract-ocr-ben tesseract-ocr-guj tesseract-ocr-pan tesseract-ocr-ori tesseract-ocr-urd && \
+    rm -rf /var/lib/apt/lists/*
+
 # Install Python dependencies
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt constraints.txt ./
+RUN pip install --no-cache-dir -r requirements.txt -c constraints.txt
 
 # Copy application code
 COPY . .

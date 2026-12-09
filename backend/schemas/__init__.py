@@ -6,8 +6,6 @@ from .ai_schemas import (
     CoherentCaseSummary,
     SnapshotItem,
     CaseSnapshotExtraction,
-    LegalDocType,
-    LegalDocumentDraft,
     HearingUpdateExtraction,
     VoiceCommandExtraction,
     Citation,

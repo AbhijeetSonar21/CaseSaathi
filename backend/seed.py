@@ -33,6 +33,7 @@ from models import (
     AuditLog,
 )
 from providers.llm import deterministic_embedding
+from seed_extra import CASE_JOSHI_ID, CASE_MEHTA_ID, seed_extra_cases
 from storage import storage
 
 
@@ -124,7 +125,7 @@ _BRIEF_1_STRUCTURED_SNAPSHOT = {
             "Kothrud Tehsildar — Competent authority for certified 7/12 extract",
         ],
         "important_dates_and_timeline": [
-            {"date_text": "2015", "event_date": "2015-05-14", "description": "Registered Sale Deed in favour of Ramesh Patil for 2.5 acres", "is_approximate": False, "source_segment_id": "seg_03"},
+            {"date_text": "2015", "event_date": "2015-05-14", "description": "Registered Sale Deed in favour of Ramesh Patil for 2.5 acres (exact date from the Sale Deed document)", "is_approximate": False, "source_segment_id": None},
             {"date_text": "2021", "event_date": "2021-06-01", "description": "Boundary wall broken by Deshmukh and ~500 sq ft occupied; FIR 234/2021 filed at Kothrud PS", "is_approximate": True, "source_segment_id": "seg_01"},
             {"date_text": "March 2022", "event_date": "2022-03-15", "description": "Police spot panchnama confirming encroachment and brick construction", "is_approximate": False, "source_segment_id": "seg_05"},
         ],
@@ -138,7 +139,7 @@ _BRIEF_1_STRUCTURED_SNAPSHOT = {
             {"statement": "Seeking interim stay order, permanent injunction, and potential damages/removal of structure.", "source_basis": "explicitly_mentioned", "source_segment_id": "seg_08", "start_time": 77.0, "end_time": 95.0},
         ],
         "important_evidence_and_documents": [
-            {"statement": "Registered Sale Deed (2015) — HVL4/2015/8842 (Available)", "source_basis": "explicitly_mentioned", "source_segment_id": "seg_03", "start_time": 15.0, "end_time": 28.0},
+            {"statement": "Registered Sale Deed (2015) — HVL4/2015/8842 (Available; number taken from the document)", "source_basis": "explicitly_mentioned", "source_segment_id": None, "start_time": None, "end_time": None},
             {"statement": "Police Panchnama (March 2022) & FIR 234/2021 copy (Available)", "source_basis": "explicitly_mentioned", "source_segment_id": "seg_07", "start_time": 65.0, "end_time": 76.0},
             {"statement": "Certified 7/12 land extract (utara) from Tehsildar office (Needed / Missing)", "source_basis": "missing_needs_confirmation", "source_segment_id": "seg_02", "start_time": 9.0, "end_time": 14.0},
         ],
@@ -537,6 +538,26 @@ async def _seed_documents_handovers_updates(session: AsyncSession, now_utc: date
         )
 
 
+async def _roll_forward_dates(session: AsyncSession, today: date) -> None:
+    """A demo database that has been running for weeks must not show a "next hearing" or a due task in the past.
+    Dates of the four sample cases that are still open but already behind us move forward by whole weeks (same weekday)."""
+    from models import Case as _Case
+
+    def roll(d: date | None) -> date | None:
+        if d is None or d >= today:
+            return d
+        return d + timedelta(weeks=((today - d).days + 6) // 7)
+
+    sample_ids = [CASE_PATIL_ID, CASE_REDDY_ID, CASE_JOSHI_ID, CASE_MEHTA_ID]
+    for case in (await session.execute(select(_Case).where(_Case.id.in_(sample_ids)))).scalars().all():
+        case.next_hearing_date = roll(case.next_hearing_date)
+    for h in (await session.execute(select(Hearing).where(Hearing.case_id.in_(sample_ids), Hearing.status == HearingStatus.SCHEDULED))).scalars().all():
+        h.hearing_date = roll(h.hearing_date)
+    for t in (await session.execute(select(Task).where(Task.case_id.in_(sample_ids), Task.status != TaskStatus.COMPLETED))).scalars().all():
+        t.due_date = roll(t.due_date)
+    await session.commit()
+
+
 async def run_seed(session: AsyncSession) -> None:
     """Idempotently seed all demo data and backfill updates for existing databases."""
     now_utc = datetime.now(timezone.utc)
@@ -583,6 +604,8 @@ async def run_seed(session: AsyncSession) -> None:
 
         await _seed_documents_handovers_updates(session, now_utc, in_two_weeks, in_three_weeks)
         await session.commit()
+        await seed_extra_cases(session)
+        await _roll_forward_dates(session, today)
         print("  ✓ Existing database verified & demo records synced")
         return
 
@@ -1183,7 +1206,7 @@ async def run_seed(session: AsyncSession) -> None:
         Task(
             case_id=CASE_PATIL_ID,
             title="Arrange government-approved surveyor for encroachment area survey",
-            description="AI-suggested follow-up awaiting 1-click confirmation.",
+            description="Needed to measure the encroached area; the client will arrange access to the land.",
             assigned_to=USER_VERMA_ID,
             due_date=in_two_weeks,
             status=TaskStatus.PENDING,
@@ -1265,6 +1288,9 @@ async def run_seed(session: AsyncSession) -> None:
     ]
     session.add_all(audit_logs)
     await session.commit()
+
+    # Extra cases that deliberately share vocabulary with the two above (isolation checks).
+    await seed_extra_cases(session)
 
     print("  ✓ Seed data inserted successfully")
     print("    → Sr Advocate (adv.sharma@casesaathi.in) & Jr Advocate (jr.verma@casesaathi.in) assigned to all cases")

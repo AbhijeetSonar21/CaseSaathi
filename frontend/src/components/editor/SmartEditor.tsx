@@ -5,12 +5,13 @@ import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
 import { TextSelection } from "@tiptap/pm/state";
-import { MousePointer2 } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { languageTag } from "@/lib/languages";
 import { cn } from "@/lib/utils";
+import { Button, Tooltip } from "@/components/ui";
 import { DictateButton } from "@/components/voice";
 import { SelectionLock } from "./SelectionLock";
-import { SelectionAssist, type AcceptedEdit } from "./SelectionAssist";
+import { SelectionAssist, type AcceptedEdit, type SelectionAssistHandle } from "./SelectionAssist";
 import type { EditorSurface, SuggestionFetcher } from "./rewrite";
 
 export type EditSource = "manual" | "voice" | "selection_edit";
@@ -86,6 +87,7 @@ export const SmartEditor = React.forwardRef<{ editor: Editor | null; focus: () =
   onChangeRef.current = onChange;
   const onEditSourceRef = React.useRef(onEditSource);
   onEditSourceRef.current = onEditSource;
+  const assistRef = React.useRef<SelectionAssistHandle>(null);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -207,10 +209,15 @@ export const SmartEditor = React.forwardRef<{ editor: Editor | null; focus: () =
           <div className="flex min-w-0 items-center gap-2">
             {footerStart}
             {!isEmpty && (
-              <span className="hidden items-center gap-1.5 truncate text-2xs text-fg-subtle sm:flex">
-                <MousePointer2 className="size-3" aria-hidden />
-                Select any text to rewrite, translate or change it by voice
-              </span>
+              <>
+                <Tooltip content="Change the whole text, or select part of it first to change just that part">
+                  <Button type="button" variant="ghost" size="xs" onClick={() => assistRef.current?.change()}>
+                    <Sparkles className="text-primary" />
+                    Change this…
+                  </Button>
+                </Tooltip>
+                <span className="hidden truncate text-2xs text-fg-subtle md:inline">Select text for quick rewrites</span>
+              </>
             )}
           </div>
           <DictateButton
@@ -227,6 +234,7 @@ export const SmartEditor = React.forwardRef<{ editor: Editor | null; focus: () =
 
       {!readOnly && (
         <SelectionAssist
+          ref={assistRef}
           editor={editor}
           caseId={caseId}
           surface={surface}

@@ -473,6 +473,7 @@ async def configure_writer() -> None:
     Takes effect the next time the model loads (the runner unloads it now if it is running)."""
     admin = runner_admin_url()
     if not admin or not settings.LOCAL_LLM_MODEL.strip():
+        _schedule_warm()
         return
     try:
         await asyncio.wait_for(
@@ -481,6 +482,35 @@ async def configure_writer() -> None:
         )
     except Exception as exc:  # the default context still works for most prompts
         logger.warning("could not set the writing model's context size: %s", type(exc).__name__)
+    _schedule_warm()
+
+
+_warm_task: Optional[asyncio.Task] = None
+
+
+def _schedule_warm() -> None:
+    """Load the engines in the background (configuring unloads the writing model, and the first real question would pay for the load)."""
+    global _warm_task
+    if _warm_task is not None and not _warm_task.done():
+        return
+    try:
+        _warm_task = asyncio.get_running_loop().create_task(warm())
+    except RuntimeError:
+        _warm_task = None
+
+
+async def warm() -> None:
+    """One tiny request to each on-device engine, so the first real question does not wait for the models to load. Never raises."""
+    try:
+        if settings.has_local_llm:
+            await asyncio.wait_for(
+                chat(model=settings.LOCAL_LLM_MODEL, messages=[{"role": "user", "content": "Reply with OK."}], temperature=0.0, max_tokens=4),
+                timeout=float(settings.LOCAL_TIMEOUT_SECONDS),
+            )
+        if settings.has_local_embedding:
+            await asyncio.wait_for(embed(["warm up"], model=settings.LOCAL_EMBEDDING_MODEL, task="query"), timeout=60.0)
+    except Exception as exc:  # warming is an optimisation only
+        logger.info("on-device engines could not be warmed: %s", type(exc).__name__)
 
 
 async def prepare_speech(languages: Optional[list[str]] = None, wait_s: float = 0.0, on_progress: Any = None) -> bool:

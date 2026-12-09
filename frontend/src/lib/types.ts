@@ -17,6 +17,8 @@ export interface UserProfile {
   on_device?: boolean;
   /** Online engines first; this computer takes over when they are busy or out of quota. */
   on_device_backup?: boolean;
+  /** What this person's role may do right now (Team & roles). Absent on an older backend: nothing is disabled then. */
+  capabilities?: string[];
 }
 
 export interface SystemStatus {

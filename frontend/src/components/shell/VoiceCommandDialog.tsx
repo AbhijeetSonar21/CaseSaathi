@@ -24,6 +24,7 @@ import {
   toast,
 } from "@/components/ui";
 import { VoiceInput } from "@/components/voice";
+import { askAssistant } from "@/components/case/assistant/scope";
 
 type Priority = "low" | "medium" | "high";
 
@@ -140,7 +141,15 @@ export function VoiceCommandDialog({ preview, onClose, onSaved }: Props) {
       if (purpose) q.set("purpose", purpose);
       return go(`/cases/${caseId}?${q.toString()}`);
     }
-    if (intent === "ask_question") return go(`/cases/${caseId}?ask=${encodeURIComponent(preview?.question || preview?.original_text || "")}`);
+    if (intent === "ask_question") {
+      const question = preview?.question || preview?.original_text || "";
+      // Already on that case: ask in the open conversation instead of reloading the page.
+      if (typeof window !== "undefined" && window.location.pathname === `/cases/${caseId}`) {
+        onClose();
+        return askAssistant(question);
+      }
+      return go(`/cases/${caseId}?ask=${encodeURIComponent(question)}`);
+    }
     if (intent === "translate") return go(`/cases/${caseId}?read=${encodeURIComponent(preview?.target_language || "")}`);
   };
 

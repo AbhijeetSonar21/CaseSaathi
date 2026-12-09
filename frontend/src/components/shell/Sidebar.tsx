@@ -2,9 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { mutate as swrMutate } from "swr";
 import {
   Briefcase,
+  CalendarCheck,
   Check,
   ChevronsLeft,
   ChevronsRight,
@@ -18,6 +20,7 @@ import {
   LogOut,
   Monitor,
   ScrollText,
+  ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { languageLabel, useLanguages } from "@/lib/languages";
@@ -41,12 +44,18 @@ import {
   useConfirm,
 } from "@/components/ui";
 import { apiFetch, errorMessage } from "@/lib/api";
+import { useNavCounts } from "@/components/shell/navCounts";
+
+/** Today and Cases share one page: Today is "/", the full case list is "/?view=all". */
+const onHome = (p: string, q: URLSearchParams) => p === "/" && q.get("view") !== "all" && !q.get("bucket");
+const onCases = (p: string, q: URLSearchParams) => (p === "/" && (q.get("view") === "all" || Boolean(q.get("bucket")))) || p.startsWith("/cases");
 
 export const NAV_ITEMS = [
-  { href: "/", label: "Cases", icon: Briefcase, match: (p: string) => p === "/" || p.startsWith("/cases") },
-  { href: "/tasks", label: "Tasks", icon: ListChecks, match: (p: string) => p.startsWith("/tasks") },
-  { href: "/templates", label: "Court formats", icon: FileText, match: (p: string) => p.startsWith("/templates") },
-  { href: "/audit", label: "Audit trail", icon: ScrollText, match: (p: string) => p.startsWith("/audit") },
+  { href: "/", label: "Today", icon: CalendarCheck, badge: "today" as const, group: 0, match: onHome },
+  { href: "/?view=all", label: "Cases", icon: Briefcase, badge: undefined, group: 0, match: onCases },
+  { href: "/tasks", label: "Tasks", icon: ListChecks, badge: "overdue" as const, group: 0, match: (p: string) => p.startsWith("/tasks") },
+  { href: "/templates", label: "Court formats", icon: FileText, badge: undefined, group: 1, match: (p: string) => p.startsWith("/templates") },
+  { href: "/audit", label: "Audit trail", icon: ScrollText, badge: undefined, group: 1, match: (p: string) => p.startsWith("/audit") },
 ];
 
 export function BrandMark({ className }: { className?: string }) {
@@ -284,7 +293,7 @@ function WorkspaceStatus({ collapsed }: { collapsed: boolean }) {
 }
 
 function UserMenu({ collapsed }: { collapsed: boolean }) {
-  const { user, logout, updateProfile } = useAuth();
+  const { user, logout, updateProfile, can } = useAuth();
   const router = useRouter();
   const languages = useLanguages();
   if (!user) return null;
@@ -343,6 +352,11 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
             </DropdownMenuRadioGroup>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
+        {can("manage_roles") && (
+          <DropdownMenuItem onSelect={() => router.push("/settings/roles")}>
+            <ShieldCheck /> Team &amp; roles
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onSelect={() => window.dispatchEvent(new CustomEvent("casesaathi:shortcuts"))}>
           <Keyboard /> Keyboard shortcuts
         </DropdownMenuItem>
@@ -350,6 +364,8 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
         <DropdownMenuItem
           onSelect={() => {
             logout();
+            // The next person to sign in on this screen must never see this person's lists, even for a moment.
+            void swrMutate(() => true, undefined, { revalidate: false });
             router.push("/login");
           }}
         >
@@ -362,10 +378,12 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
 
 export function SidebarContent({ collapsed, onToggle, onNavigate }: { collapsed: boolean; onToggle?: () => void; onNavigate?: () => void }) {
   const pathname = usePathname() || "/";
+  const query = useSearchParams();
   const recent = useRecentCases();
+  const counts = useNavCounts();
 
   return (
-    <div className="flex h-full flex-col bg-navy-950 text-slate-300">
+    <div className="flex h-full flex-col bg-navy text-slate-300">
       {/* Brand */}
       <div className={cn("flex h-topbar shrink-0 items-center gap-2.5 px-4", collapsed && "justify-center px-0")}>
         <Link href="/" onClick={onNavigate} className="flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30">
@@ -380,10 +398,11 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: { collapsed:
       </div>
 
       {/* Primary nav */}
-      <nav className="mt-2 flex flex-col gap-0.5 px-3" aria-label="Main">
-        {NAV_ITEMS.map((item) => {
-          const active = item.match(pathname);
+      <nav className="mt-3 flex flex-col px-3" aria-label="Main">
+        {NAV_ITEMS.map((item, i) => {
+          const active = item.match(pathname, query);
           const Icon = item.icon;
+          const count = item.badge === "today" ? counts.today : item.badge === "overdue" ? counts.overdue : 0;
           const link = (
             <Link
               key={item.href}
@@ -391,15 +410,28 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: { collapsed:
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "group relative flex h-9 items-center gap-3 rounded-md px-2.5 text-sm font-medium transition-colors",
+                "group relative flex h-9 items-center gap-3 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30",
-                active ? "bg-white/[0.09] text-white" : "text-slate-300 hover:bg-white/[0.05] hover:text-white",
+                active ? "bg-white/[0.09] text-white" : "text-slate-400 hover:bg-white/[0.05] hover:text-slate-100",
                 collapsed && "justify-center px-0",
+                i > 0 && item.group !== NAV_ITEMS[i - 1].group && "mt-4",
+                i > 0 && item.group === NAV_ITEMS[i - 1].group && "mt-0.5",
               )}
             >
-              {active && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r bg-primary" aria-hidden />}
-              <Icon className={cn("size-[18px] shrink-0", active ? "text-white" : "text-slate-400 group-hover:text-slate-200")} />
-              {!collapsed && <span>{item.label}</span>}
+              <Icon className={cn("size-[18px] shrink-0 transition-colors", active ? "text-white" : "text-slate-500 group-hover:text-slate-300")} />
+              {!collapsed && <span className="flex-1">{item.label}</span>}
+              {!collapsed && count > 0 && (
+                <span
+                  className={cn(
+                    "tnum min-w-5 rounded-full px-1.5 text-center text-2xs font-medium leading-5",
+                    item.badge === "overdue" ? "bg-danger/25 text-red-200" : "bg-white/10 text-slate-300",
+                  )}
+                  aria-label={item.badge === "overdue" ? `${count} overdue` : `${count} waiting`}
+                >
+                  {count}
+                </span>
+              )}
+              {collapsed && count > 0 && <span className={cn("absolute right-2 top-1.5 size-1.5 rounded-full", item.badge === "overdue" ? "bg-red-400" : "bg-slate-300")} aria-hidden />}
             </Link>
           );
           return collapsed ? (
@@ -415,7 +447,7 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: { collapsed:
       {/* Recent cases */}
       {!collapsed && recent.length > 0 && (
         <div className="mt-6 min-h-0 flex-1 overflow-y-auto px-3">
-          <p className="px-2.5 pb-1.5 text-2xs font-semibold uppercase tracking-wider text-slate-500">Recent</p>
+          <p className="px-2.5 pb-1.5 text-2xs font-medium uppercase tracking-wider text-slate-500">Recent</p>
           <div className="flex flex-col gap-0.5">
             {recent.map((c) => {
               const active = pathname === `/cases/${c.id}`;
@@ -425,12 +457,12 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: { collapsed:
                   href={`/cases/${c.id}`}
                   onClick={onNavigate}
                   className={cn(
-                    "flex flex-col rounded-md px-2.5 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30",
+                    "flex flex-col rounded-lg px-2.5 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30",
                     active ? "bg-white/[0.09]" : "hover:bg-white/[0.05]",
                   )}
                 >
-                  <span className={cn("truncate text-[13px]", active ? "text-white" : "text-slate-300")}>{c.title}</span>
-                  <span className="truncate text-2xs text-slate-500">{c.case_number}</span>
+                  <span className={cn("truncate text-[13px]", active ? "text-white" : "text-slate-400")}>{c.title}</span>
+                  <span className="tnum truncate text-2xs text-slate-500">{c.case_number}</span>
                 </Link>
               );
             })}
@@ -440,7 +472,7 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: { collapsed:
       {(collapsed || recent.length === 0) && <div className="flex-1" />}
 
       {/* Footer */}
-      <div className="shrink-0 space-y-1 border-t border-white/[0.07] p-3">
+      <div className="shrink-0 space-y-1 border-t border-white/[0.06] p-3">
         <WorkspaceStatus collapsed={collapsed} />
         <UserMenu collapsed={collapsed} />
         {onToggle && (
@@ -448,7 +480,7 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: { collapsed:
             type="button"
             onClick={onToggle}
             className={cn(
-              "flex h-8 w-full items-center gap-2 rounded-md px-2 text-xs text-slate-400 transition-colors hover:bg-white/[0.05] hover:text-slate-200",
+              "flex h-8 w-full items-center gap-2 rounded-lg px-2 text-xs text-slate-500 transition-colors hover:bg-white/[0.05] hover:text-slate-300",
               collapsed && "justify-center px-0",
             )}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}

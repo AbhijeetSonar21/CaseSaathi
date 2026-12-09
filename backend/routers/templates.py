@@ -42,7 +42,7 @@ from services.documents import doctypes, store
 from services.documents import pdf as pdfmod
 from services.documents import templates as tpl
 from services.documents.store import DocError
-from services.permissions import is_senior
+from services.permissions import can, denied_message, who_can
 
 router = APIRouter(tags=["Court Formats"], route_class=store.doc_route_class())
 
@@ -125,7 +125,12 @@ async def _get(session: AsyncSession, template_id: uuid.UUID) -> DocumentTemplat
 
 
 def _can_change(user: User, t: DocumentTemplate) -> bool:
-    return is_senior(user) or (t.created_by is not None and t.created_by == user.id)
+    return can(user, "manage_court_formats") or (t.created_by is not None and t.created_by == user.id)
+
+
+def _only_owner_or(verb: str) -> str:
+    who = who_can("manage_court_formats")
+    return f"Only the person who uploaded this format{', or ' + who + ',' if who else ''} can {verb} it."
 
 
 def _tdir(template_id: uuid.UUID) -> Path:
@@ -309,10 +314,10 @@ async def update_template(
         # A sample can't be edited, but the firm may choose it as its default.
         if other_changes or not touches_default:
             raise DocError(403, "Sample formats can't be changed. Upload your own court format instead.", "sample_readonly")
-        if not is_senior(current_user):
-            raise DocError(403, "Only a senior advocate can choose the firm's default format.", "forbidden")
+        if not can(current_user, "manage_court_formats"):
+            raise DocError(403, denied_message("manage_court_formats"), "forbidden")
     elif not _can_change(current_user, t):
-        raise DocError(403, "Only the person who uploaded this format, or a senior advocate, can change it.", "forbidden")
+        raise DocError(403, _only_owner_or("change"), "forbidden")
     changed: list[str] = []
     if payload.name is not None:
         n = payload.name.strip()
@@ -407,7 +412,7 @@ async def delete_template(
     if t.is_sample:
         raise DocError(403, "Sample formats can't be deleted.", "sample_readonly")
     if not _can_change(current_user, t):
-        raise DocError(403, "Only the person who uploaded this format, or a senior advocate, can delete it.", "forbidden")
+        raise DocError(403, _only_owner_or("delete"), "forbidden")
     used = (
         await session.execute(select(func.count()).select_from(GeneratedDocument).where(GeneratedDocument.template_id == t.id))
     ).scalar_one()

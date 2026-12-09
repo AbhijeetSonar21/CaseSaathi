@@ -296,6 +296,8 @@ export function CasesTable({
   React.useEffect(() => setVisible(pageSize), [resetKey, pageSize]);
   const shown = cases.slice(0, visible);
   const dir = (k: SortKey) => (sort.key === k ? sort.dir : null);
+  // A column of "Active" on every row says nothing; the status shows once something is closed or in the trash.
+  const showStatus = cases.some((c) => bucketOf(c) !== "active");
 
   return (
     <div>
@@ -369,7 +371,7 @@ export function CasesTable({
               </TableHead>
               <TableHead className="hidden xl:table-cell">Needs attention</TableHead>
               {showTeam && <TableHead className="hidden min-[1400px]:table-cell">Team</TableHead>}
-              <TableHead>Status</TableHead>
+              {showStatus && <TableHead>Status</TableHead>}
               <TableHead className="w-12">
                 <span className="sr-only">Actions</span>
               </TableHead>
@@ -415,10 +417,12 @@ export function CasesTable({
                         {team.length ? <AvatarStack names={team.map((t) => t.full_name)} /> : <User className="size-4 text-fg-faint" aria-hidden />}
                       </TableCell>
                     )}
-                    <TableCell className="whitespace-nowrap align-top">
-                      <StatusBadge c={c} />
-                      {c.deleted_at && <p className="mt-1 text-xs text-fg-subtle">{formatRelative(c.deleted_at)}</p>}
-                    </TableCell>
+                    {showStatus && (
+                      <TableCell className="whitespace-nowrap align-top">
+                        <StatusBadge c={c} />
+                        {c.deleted_at && <p className="mt-1 text-xs text-fg-subtle">{formatRelative(c.deleted_at)}</p>}
+                      </TableCell>
+                    )}
                     <TableCell className="align-top" onClick={(e) => e.stopPropagation()}>
                       <RowMenu c={c} canLifecycle={canLifecycle} canDelete={canDelete} busy={busyId === c.id} onAction={onAction} />
                     </TableCell>

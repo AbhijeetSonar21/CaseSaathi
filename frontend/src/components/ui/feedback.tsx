@@ -76,7 +76,7 @@ export function EmptyState({
       )}
     >
       {icon && (
-        <span className="mb-3 flex size-11 items-center justify-center rounded-xl border border-border bg-surface-muted text-fg-subtle shadow-xs [&_svg]:size-5">
+        <span className="mb-3 flex size-11 items-center justify-center rounded-xl bg-surface-sunken text-fg-subtle [&_svg]:size-5">
           {icon}
         </span>
       )}
@@ -94,11 +94,11 @@ export function EmptyState({
 
 /* ------------------------------ Inline notice ----------------------------- */
 const noticeStyles = {
-  info: { box: "border-info-border bg-info-soft", icon: "text-info", Icon: Info },
-  success: { box: "border-success-border bg-success-soft", icon: "text-success", Icon: CheckCircle2 },
-  warning: { box: "border-warning-border bg-warning-soft", icon: "text-warning", Icon: AlertTriangle },
-  danger: { box: "border-danger-border bg-danger-soft", icon: "text-danger", Icon: AlertCircle },
-  neutral: { box: "border-border bg-surface-muted", icon: "text-fg-subtle", Icon: Info },
+  info: { box: "border-transparent bg-surface-sunken", icon: "text-info", Icon: Info },
+  success: { box: "border-transparent bg-success-soft", icon: "text-success", Icon: CheckCircle2 },
+  warning: { box: "border-transparent bg-warning-soft", icon: "text-warning", Icon: AlertTriangle },
+  danger: { box: "border-transparent bg-danger-soft", icon: "text-danger", Icon: AlertCircle },
+  neutral: { box: "border-transparent bg-surface-sunken", icon: "text-fg-subtle", Icon: Info },
 } as const;
 
 export function Notice({
@@ -142,14 +142,13 @@ export function Notice({
 }
 
 /* --------------------------------- Avatar --------------------------------- */
+// Cool tints only: green, amber and red are kept for status.
 const avatarPalette = [
   "bg-blue-100 text-blue-800",
-  "bg-emerald-100 text-emerald-800",
-  "bg-amber-100 text-amber-800",
-  "bg-violet-100 text-violet-800",
-  "bg-rose-100 text-rose-800",
-  "bg-cyan-100 text-cyan-800",
-  "bg-slate-200 text-slate-800",
+  "bg-indigo-100 text-indigo-800",
+  "bg-sky-100 text-sky-800",
+  "bg-slate-200 text-slate-700",
+  "bg-teal-100 text-teal-800",
 ];
 
 function hashIndex(s: string, n: number) {

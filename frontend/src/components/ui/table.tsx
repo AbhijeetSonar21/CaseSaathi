@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 export function TableContainer({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("scroll-thin overflow-x-auto rounded-xl border border-border bg-surface shadow-xs", className)}
+      className={cn("scroll-thin overflow-x-auto rounded-xl border border-border/70 bg-surface", className)}
       {...props}
     />
   );
@@ -23,7 +23,7 @@ export const Table = React.forwardRef<HTMLTableElement, React.TableHTMLAttribute
 Table.displayName = "Table";
 
 export function TableHeader({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn("bg-surface-muted [&_tr]:border-b [&_tr]:border-border", className)} {...props} />;
+  return <thead className={cn("bg-surface-muted/70 [&_tr]:border-b [&_tr]:border-border/60", className)} {...props} />;
 }
 
 export function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
@@ -37,7 +37,7 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttribut
       onClick={onClick}
       data-state={selected ? "selected" : undefined}
       className={cn(
-        "group border-b border-border transition-colors",
+        "group border-b border-border/50 transition-colors",
         onClick && "cursor-pointer hover:bg-surface-muted/80",
         "data-[state=selected]:bg-primary-soft/50",
         className,

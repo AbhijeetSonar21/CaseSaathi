@@ -59,7 +59,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
           <AlertDialogPrimitive.Content
             className={cn(
               "fixed left-1/2 top-1/2 z-[60] w-[calc(100vw-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2",
-              "rounded-2xl border border-border bg-surface shadow-xl outline-none",
+              "rounded-2xl border border-border/60 bg-surface shadow-xl outline-none",
               "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.97]",
             )}
           >
@@ -93,7 +93,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                 )}
               </div>
             </div>
-            <div className="flex justify-end gap-2 rounded-b-2xl border-t border-border bg-surface-muted/70 px-6 py-3.5">
+            <div className="flex justify-end gap-2 rounded-b-2xl border-t border-border/60 bg-surface-muted/70 px-6 py-3.5">
               <AlertDialogPrimitive.Cancel asChild>
                 <Button variant="secondary" size="sm">
                   {opts?.cancelLabel ?? "Cancel"}

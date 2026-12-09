@@ -39,7 +39,7 @@ from services.audit_trail import (
     log_view_once,
 )
 from services.dates import format_ist, today_ist
-from services.permissions import is_senior
+from services.permissions import can
 
 router = APIRouter(tags=["Audit"])
 
@@ -107,9 +107,9 @@ async def _visible_filter(session: AsyncSession, viewer: User):
         and_(AuditLog.case_id.in_(accessible), Case.deleted_at.is_(None)),
         and_(AuditLog.user_id == viewer.id, or_(AuditLog.case_id.is_(None), Case.deleted_at.is_(None))),
     ]
-    if is_senior(viewer):
+    if can(viewer, "view_full_audit"):
         # Court formats belong to the firm, not to one case: senior advocates see who uploaded, changed or deleted them.
-        conds.append(and_(AuditLog.case_id.is_(None), AuditLog.action.like("template\\_%", escape="\\")))
+        conds.append(and_(AuditLog.case_id.is_(None), or_(AuditLog.action.like("template\\_%", escape="\\"), AuditLog.action == "roles_changed")))
         # Rows of cases that were permanently erased stay visible to the seniors who worked on them.
         mine = (
             select(AuditLog.details[("case_ref", "id")].as_string())
@@ -200,7 +200,7 @@ async def _run(
     rows = (
         await session.execute(base.order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).limit(limit).offset(offset))
     ).all()
-    senior = is_senior(viewer)
+    senior = can(viewer, "view_full_audit")
     return [_serialize(a, u, c, senior) for a, u, c in rows], int(total)
 
 
@@ -294,7 +294,7 @@ async def _export(
         session, viewer, case_id=case_id, actor=actor, action=action,
         date_from=date_from, date_to=date_to, q=q, limit=5000, offset=0, entity_type=entity_type,
     )
-    senior = is_senior(viewer)
+    senior = can(viewer, "view_full_audit")
     buf = io.StringIO()
     writer = csv.writer(buf)
     head = ["Time (IST)", "Person", "Role", "Case number", "Case", "What happened", "Action"]

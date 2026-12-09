@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from auth import get_current_user, require_role
+from auth import get_current_user
 from database import get_session
 from models import (
     Case,
@@ -37,7 +37,7 @@ from services import translation as T
 from services.access import log_audit, verify_case_access
 from services.ai_gateway import ai_live, generate_json
 from services.categorizer import AI_ASSISTED_LABEL
-from services.permissions import ADVOCATE_ROLES, role_value
+from services.permissions import check, require, sees_client_update_drafts
 from services.versioning import CLIENT_UPDATE_FIELDS, record_version, snapshot
 
 router = APIRouter(tags=["Client Updates"])
@@ -130,7 +130,7 @@ async def _load_update(session: AsyncSession, update_id: uuid.UUID, user: User) 
     if update is None:
         raise HTTPException(status_code=404, detail="Client update not found")
     case = await verify_case_access(session, update.case_id, user)
-    if update.status == UpdateStatus.DRAFT and role_value(user) not in ADVOCATE_ROLES:
+    if update.status == UpdateStatus.DRAFT and not sees_client_update_drafts(user):
         raise HTTPException(status_code=404, detail="Client update not found")
     return update, case
 
@@ -184,7 +184,7 @@ async def list_client_updates(
     """Client updates, newest first. Drafts are for advocates; paralegals see approved and sent updates."""
     case = await verify_case_access(session, case_id, current_user)
     q = select(ClientUpdate).where(ClientUpdate.case_id == case_id).order_by(ClientUpdate.created_at.desc())
-    if role_value(current_user) not in ADVOCATE_ROLES:
+    if not sees_client_update_drafts(current_user):
         q = q.where(ClientUpdate.status != UpdateStatus.DRAFT)
     phone = case.client.phone if case.client else None
     rows = list((await session.execute(q)).scalars().all())
@@ -228,8 +228,7 @@ async def generate_client_update(
 ):
     """Write a plain-language update from advocate-verified facts, in the client's language."""
     case = await verify_case_access(session, case_id, current_user)
-    if role_value(current_user) not in ADVOCATE_ROLES:
-        raise HTTPException(status_code=403, detail="Only an advocate can write a client update.")
+    check(current_user, "write_client_updates")
 
     verified = verified_facts_of(case)
     if not verified:
@@ -306,8 +305,7 @@ async def edit_client_update(
 ):
     """Edit the message (typed, spoken or rewritten from a selection). An approved update goes back to draft."""
     update, case = await _load_update(session, update_id, current_user)
-    if role_value(current_user) not in ADVOCATE_ROLES:
-        raise HTTPException(status_code=403, detail="Only an advocate can change a client update.")
+    check(current_user, "write_client_updates")
     if update.status == UpdateStatus.SENT:
         raise HTTPException(status_code=409, detail="This update was already sent. Write a new one.")
     content = payload.content.strip()
@@ -340,7 +338,7 @@ async def approve_client_update(
     update_id: uuid.UUID,
     payload: ApproveClientUpdateRequest,
     request: Request,
-    current_user: User = Depends(require_role("senior_advocate")),
+    current_user: User = Depends(require("approve_client_updates")),
     session: AsyncSession = Depends(get_session),
 ):
     """Senior Advocate approves a draft client update, unlocking Copy & Share on WhatsApp."""
@@ -387,8 +385,7 @@ async def mark_client_update_sent(
 ):
     """Record that an approved update was shared with the client (after Copy / WhatsApp)."""
     update, case = await _load_update(session, update_id, current_user)
-    if role_value(current_user) not in ADVOCATE_ROLES:
-        raise HTTPException(status_code=403, detail="Only an advocate can mark an update as sent.")
+    check(current_user, "send_client_updates")
     if update.status == UpdateStatus.DRAFT:
         raise HTTPException(status_code=409, detail="A senior advocate needs to approve this update before it is sent.")
     if update.status == UpdateStatus.SENT:
@@ -424,8 +421,7 @@ async def retranslate_client_update(
 ):
     """Make a NEW draft of this update in another language (the original stays as it is). It needs approval again."""
     update, case = await _load_update(session, update_id, current_user)
-    if role_value(current_user) not in ADVOCATE_ROLES:
-        raise HTTPException(status_code=403, detail="Only an advocate can write a client update.")
+    check(current_user, "write_client_updates")
     target = L.normalize_language(payload.language)
     lang = L.get_language(target) if target else None
     if lang is None or not lang.supports_translation:
@@ -473,8 +469,7 @@ def _register_history_restorer() -> None:
         ).scalar_one_or_none()
         if u is None:
             raise HTTPException(status_code=404, detail="Client update not found")
-        if role_value(user) not in ADVOCATE_ROLES:
-            raise HTTPException(status_code=403, detail="Only an advocate can change a client update.")
+        check(user, "write_client_updates")
         if u.status == UpdateStatus.SENT:
             raise HTTPException(status_code=409, detail="This update was already sent. Write a new one.")
         data = target.data or {}

@@ -17,7 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from auth import get_current_user, require_role
+from auth import get_current_user
 from database import get_session
 from models import (
     AuditLog,
@@ -46,13 +46,13 @@ from providers.llm import current_ist_date
 from services.access import log_audit, verify_case_access
 from services.categorizer import AI_ASSISTED_LABEL
 from services.languages import normalize_language
+from services.permissions import check, require
 from services.versioning import CASE_FIELDS, changed_keys, record_version, snapshot
 from storage import storage
 
 router = APIRouter(prefix="/api/cases", tags=["Cases"])
 
 EditSource = Literal["manual", "voice", "selection_edit", "ai"]
-ADVOCATE_ROLES = ("senior_advocate", "junior_advocate")
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 # Client fields that live on the Client row but are versioned together with the case.
 CLIENT_VERSION_FIELDS = ("client_name", "client_phone", "client_email", "client_language")
@@ -98,12 +98,6 @@ class AddParticipantRequest(BaseModel):
 
 class VoiceCommandRequest(BaseModel):
     command_text: str
-
-
-def _require_advocate(user: User, message: str) -> None:
-    """Close / reopen / trash / restore / edit are advocate actions (paralegals read and manage tasks)."""
-    if user.role.value not in ADVOCATE_ROLES:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=message)
 
 
 def _normalise_client_phone(raw: Optional[str]) -> Optional[str]:
@@ -279,7 +273,7 @@ async def list_cases(
 async def create_case(
     payload: CreateCaseRequest,
     request: Request,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require("create_cases")),
     session: AsyncSession = Depends(get_session),
 ):
     """Create a new case and client, scoping creator + selected team into case_participants."""
@@ -517,7 +511,7 @@ async def update_case_details(
     Senior and junior advocates only. Only the fields sent are changed. Every change is recorded in the
     case's version history (who, when, what changed) and in the audit trail.
     """
-    _require_advocate(current_user, "Paralegals can't change case details")
+    check(current_user, "edit_cases")
     case = await verify_case_access(session, case_id, current_user)
     sent = payload.model_fields_set
     before = _case_state(case)
@@ -608,7 +602,7 @@ async def add_case_participant(
     case_id: uuid.UUID,
     payload: AddParticipantRequest,
     request: Request,
-    current_user: User = Depends(require_role("senior_advocate")),
+    current_user: User = Depends(require("manage_case_team")),
     session: AsyncSession = Depends(get_session),
 ):
     """Senior Advocate adds or updates a participant on the case (logged to audit_logs)."""
@@ -659,7 +653,7 @@ async def remove_case_participant(
     case_id: uuid.UUID,
     user_id: uuid.UUID,
     request: Request,
-    current_user: User = Depends(require_role("senior_advocate")),
+    current_user: User = Depends(require("manage_case_team")),
     session: AsyncSession = Depends(get_session),
 ):
     """Senior Advocate removes a participant from a case."""
@@ -725,7 +719,7 @@ async def close_case(
     session: AsyncSession = Depends(get_session),
 ):
     """Mark a case as Closed (keeps all records intact in Closed Cases)."""
-    _require_advocate(current_user, "Paralegals can't close cases. Ask an advocate on the case team.")
+    check(current_user, "edit_cases")
     case = await verify_case_access(session, case_id, current_user)
     before = _case_state(case)
     case.status = CaseStatus.CLOSED
@@ -752,7 +746,7 @@ async def reopen_case(
     session: AsyncSession = Depends(get_session),
 ):
     """Reopen a Closed case back into Active Cases."""
-    _require_advocate(current_user, "Paralegals can't reopen cases. Ask an advocate on the case team.")
+    check(current_user, "edit_cases")
     case = await verify_case_access(session, case_id, current_user)
     before = _case_state(case)
     case.status = CaseStatus.ACTIVE
@@ -779,7 +773,7 @@ async def move_case_to_trash(
     session: AsyncSession = Depends(get_session),
 ):
     """Soft-delete a case into the Trash Bin (recoverable until permanently deleted)."""
-    _require_advocate(current_user, "Paralegals can't move cases to the Trash Bin. Ask an advocate on the case team.")
+    check(current_user, "trash_cases")
     case = await verify_case_access(session, case_id, current_user)
     before = _case_state(case)
     case.deleted_at = datetime.now(timezone.utc)
@@ -808,7 +802,7 @@ async def restore_case_from_trash(
     session: AsyncSession = Depends(get_session),
 ):
     """Restore a soft-deleted case from the Trash Bin."""
-    _require_advocate(current_user, "Paralegals can't restore cases from the Trash Bin. Ask an advocate on the case team.")
+    check(current_user, "trash_cases")
     case = await verify_case_access(
         session, case_id, current_user, allow_trashed=True
     )
@@ -847,11 +841,7 @@ async def permanently_delete_case(
     case = await verify_case_access(
         session, case_id, current_user, allow_trashed=True
     )
-    if current_user.role.value != "senior_advocate":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only a senior advocate can permanently delete a case",
-        )
+    check(current_user, "erase_cases")
     if case.deleted_at is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

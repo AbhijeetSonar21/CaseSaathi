@@ -64,7 +64,7 @@ export const DialogContent = React.forwardRef<
       ref={ref}
       className={cn(
         "fixed left-1/2 top-1/2 z-50 flex max-h-[min(88vh,820px)] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col",
-        "rounded-2xl border border-border bg-surface shadow-xl outline-none",
+        "rounded-2xl border border-border/60 bg-surface shadow-xl outline-none",
         "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.97]",
         "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-[0.97]",
         dialogWidths[size],
@@ -93,7 +93,7 @@ export function DialogHeader({
   return (
     <div className={cn("flex items-start gap-3 px-6 pb-4 pt-5 pr-12", className)}>
       {icon && (
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-muted text-fg-muted [&_svg]:size-[18px]">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-fg-muted [&_svg]:size-[18px]">
           {icon}
         </span>
       )}
@@ -117,7 +117,7 @@ export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLD
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-end gap-2 rounded-b-2xl border-t border-border bg-surface-muted/70 px-6 py-3.5",
+        "flex flex-wrap items-center justify-end gap-2 rounded-b-2xl border-t border-border/60 bg-surface-muted/70 px-6 py-3.5",
         className,
       )}
       {...props}
@@ -154,7 +154,7 @@ export const SheetContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col border-l border-border bg-surface shadow-xl outline-none",
+        "fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col border-l border-border/60 bg-surface shadow-xl outline-none",
         "data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=open]:duration-300",
         "data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=closed]:duration-200",
         sheetWidths[size],
@@ -183,10 +183,10 @@ export function SheetHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("shrink-0 border-b border-border px-6 pb-4 pt-5 pr-14", className)}>
+    <div className={cn("shrink-0 border-b border-border/60 px-6 pb-4 pt-5 pr-14", className)}>
       <div className="flex items-start gap-3">
         {icon && (
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-muted text-fg-muted [&_svg]:size-[18px]">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-fg-muted [&_svg]:size-[18px]">
             {icon}
           </span>
         )}
@@ -212,7 +212,7 @@ export function SheetFooter({ className, ...props }: React.HTMLAttributes<HTMLDi
   return (
     <div
       className={cn(
-        "flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-muted/70 px-6 py-3.5",
+        "flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border/60 bg-surface-muted/70 px-6 py-3.5",
         className,
       )}
       {...props}

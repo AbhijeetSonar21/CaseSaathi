@@ -290,7 +290,7 @@ export function AuditView() {
           {errorMessage(trail.error)}
         </Notice>
       ) : !loading && items.length === 0 ? (
-        <div className="rounded-xl border border-border bg-surface shadow-xs">
+        <div className="rounded-xl border border-border/70 bg-surface">
           {filtersActive ? (
             <EmptyState
               icon={<Search />}

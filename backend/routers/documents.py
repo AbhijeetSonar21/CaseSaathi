@@ -43,10 +43,11 @@ except Exception:  # pragma: no cover
 from auth import get_current_user
 from config import settings
 from database import get_session
-from models import AuditLog, Document, DocumentChunk, User, UserRole
+from models import AuditLog, Document, DocumentChunk, User
 from services import ai_gateway, local_ocr
 from services.access import log_audit, verify_case_access
 from services.languages import guess_language_by_script, latin_text_is_probably_english
+from services.permissions import can, require, who_can
 from services.versioning import record_version, snapshot
 from storage import storage
 
@@ -573,7 +574,7 @@ async def upload_case_document(
     case_id: uuid.UUID,
     request: Request,
     file: UploadFile = File(...),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require("upload_documents")),
     session: AsyncSession = Depends(get_session),
 ):
     """Upload a PDF, image, Word (.docx) or text/CSV file, read its text and index it for Case Q&A."""
@@ -668,7 +669,7 @@ async def upload_case_document(
 
 
 def _can_delete(user: User, doc: Document) -> bool:
-    if user.role in (UserRole.SENIOR_ADVOCATE, UserRole.JUNIOR_ADVOCATE):
+    if can(user, "delete_documents"):
         return True
     created = doc.created_at
     if created is not None and created.tzinfo is None:
@@ -684,8 +685,8 @@ async def delete_document(
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
-    """Delete a document, its indexed text and its stored file. Advocates can delete any document on their
-    case; a paralegal only one they uploaded in the last 24 hours. The deletion is kept in the history."""
+    """Delete a document, its indexed text and its stored file. Roles with "delete documents" can delete any
+    document on their case; everyone else only one they uploaded in the last 24 hours. The deletion is kept in the history."""
     res = await session.execute(select(Document).options(noload(Document.chunks)).where(Document.id == document_id))
     doc = res.scalar_one_or_none()
     if doc is None:
@@ -694,7 +695,10 @@ async def delete_document(
     if not _can_delete(current_user, doc):
         raise HTTPException(
             status_code=403,
-            detail="Only advocates can delete documents. A paralegal can remove a file they uploaded in the last 24 hours.",
+            detail=(
+                "Your role can only delete documents you uploaded in the last 24 hours."
+                + (f" Ask {who_can('delete_documents')} to remove this one." if who_can("delete_documents") else "")
+            ),
         )
 
     n_chunks = (

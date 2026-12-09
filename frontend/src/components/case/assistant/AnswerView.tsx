@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, ChevronDown, Copy, ListChecks, RotateCcw, Scale, SearchX } from "lucide-react";
+import { Check, ChevronDown, Copy, FileText, ListChecks, RotateCcw, Scale, SearchX, UserRoundCheck } from "lucide-react";
 import { AiLabel, SupportBadge } from "@/components/common/AiLabel";
 import { Button, Notice, toast } from "@/components/ui";
 import { copyText } from "@/lib/api";
@@ -11,10 +11,13 @@ import { useCase } from "../CaseContext";
 import { AddToCase } from "./AddToCase";
 import { guessLanguage } from "./lang";
 import { CitationMarker, PassageList, SourceChip } from "./SourceChip";
+import { scopeLabel } from "./scope";
 import { chipLabel } from "./sources";
 import { stripMarkers, type Answer, type Citation, type Turn } from "./types";
 
-const STANDARD_NOT_FOUND = /^not found in the records\.?\s*confirm with the client\.?$/i;
+// the standard "not found" lines (whole case, one document; English and the Indian languages) are said by the card itself
+const STANDARD_NOT_FOUND =
+  /^(not found in the records\.?\s*confirm with the client\.?|not found in this document\.?|इस दस्तावेज़ में नहीं मिला।?|या दस्तऐवजात आढळले नाही\.?|ఈ పత్రంలో కనుగొనబడలేదు\.?|இந்த ஆவணத்தில் கிடைக்கவில்லை\.?)$/i;
 
 /* -------------------------------------------------------------------------- */
 /* Waiting for an answer                                                       */
@@ -124,11 +127,22 @@ function NotFound({ turn, answer, canWrite }: { turn: Turn; answer: Answer; canW
           <SearchX />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-fg">Not found in this case&apos;s records</p>
-          <p className="mt-1 text-sm leading-relaxed text-fg-muted">
-            The consultations, documents, verified facts and hearings on file don&apos;t answer this. Confirm it with the client rather than
-            relying on a guess.
-          </p>
+          {turn.scope?.kind === "document" ? (
+            <>
+              <p className="text-sm font-semibold text-fg">Not found in this document</p>
+              <p className="mt-1 text-sm leading-relaxed text-fg-muted">
+                {turn.scope.name} doesn&apos;t answer this. Ask the whole case instead, or confirm it with the client.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-semibold text-fg">Not found in this case&apos;s records</p>
+              <p className="mt-1 text-sm leading-relaxed text-fg-muted">
+                The consultations, documents, verified facts and hearings on file don&apos;t answer this. Confirm it with the client rather than
+                relying on a guess.
+              </p>
+            </>
+          )}
           {extra && (
             <p lang={languageTag(answer.language)} className="mt-2 whitespace-pre-line text-sm text-fg">
               {extra}
@@ -206,7 +220,13 @@ export function TurnView({
 
   return (
     <article className="space-y-3" aria-label={`Question: ${turn.question}`}>
-      <div className="flex justify-end">
+      <div className="flex flex-col items-end gap-1">
+        {turn.scope && turn.scope.kind !== "case" && (
+          <span className="inline-flex max-w-[88%] items-center gap-1 text-2xs text-fg-subtle">
+            {turn.scope.kind === "document" ? <FileText className="size-3 shrink-0" aria-hidden /> : <UserRoundCheck className="size-3 shrink-0" aria-hidden />}
+            <span className="truncate">{scopeLabel(turn.scope)}</span>
+          </span>
+        )}
         <p
           lang={languageTag(guessLanguage(turn.question))}
           className="max-w-[88%] whitespace-pre-wrap rounded-2xl rounded-br-md border border-border bg-surface-sunken px-3.5 py-2 text-sm leading-relaxed text-fg"

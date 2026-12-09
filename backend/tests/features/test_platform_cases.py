@@ -218,7 +218,7 @@ def test_lifecycle_gates(case):
     assert call("POST", f"/api/cases/{cid}/trash", who=JUNIOR).status_code == 200
     r = call("DELETE", f"/api/cases/{cid}/permanent", who=JUNIOR)
     assert r.status_code == 403
-    assert r.json()["detail"] == "Only a senior advocate can permanently delete a case"
+    assert r.json()["detail"] == "Your role can't permanently delete cases. Ask a senior advocate."
     r = call("DELETE", f"/api/cases/{cid}/permanent", who=PARALEGAL)
     assert r.status_code == 403
     # restore works for a junior

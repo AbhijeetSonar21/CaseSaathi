@@ -130,6 +130,10 @@ async def get_current_user(
             detail="User account is disabled",
         )
 
+    # What each role may do (Team & roles): loaded once, then refreshed every so often and whenever it is saved.
+    from services import permissions
+
+    await permissions.ensure_loaded()
     return user
 
 

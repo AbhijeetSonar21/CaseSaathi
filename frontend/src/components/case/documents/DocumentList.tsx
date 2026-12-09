@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, Download, Eye, MoreHorizontal, ScanLine, Trash2, TriangleAlert } from "lucide-react";
+import { CheckCircle2, Download, Eye, MessageSquareText, MoreHorizontal, ScanLine, Trash2, TriangleAlert } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 import { languageTag } from "@/lib/languages";
 import type { DocumentItem } from "@/lib/types";
 import { cn, formatBytes, formatDate, formatDateTime, formatRelative } from "@/lib/utils";
@@ -23,6 +24,17 @@ import {
   Tooltip,
 } from "@/components/ui";
 import { KIND_META, fileKindOf, readingStatus } from "@/components/documents/files";
+import { useOptionalAssistant } from "@/components/case/assistant/AssistantContext";
+
+/** "Ask about this document": opens the case assistant already narrowed to this one file. */
+export function useAskAboutDocument() {
+  const assistant = useOptionalAssistant();
+  const open = assistant?.open;
+  return React.useMemo(
+    () => (open ? (d: Pick<DocumentItem, "id" | "filename">) => open({ scope: { kind: "document", id: d.id, name: d.filename } }) : null),
+    [open],
+  );
+}
 
 export type DocSort = { key: "name" | "created_at" | "file_size"; dir: "asc" | "desc" };
 
@@ -66,13 +78,19 @@ function RowMenu({
   onOpen,
   onDownload,
   onDelete,
+  askOnlyHere,
 }: {
   doc: DocumentItem;
+  /** The table shows the ask button in the row on wider screens; the menu then offers it on small screens only. */
+  askOnlyHere?: boolean;
   canDelete: boolean;
   onOpen: (d: DocumentItem) => void;
   onDownload: (d: DocumentItem) => void;
   onDelete: (d: DocumentItem) => void;
 }) {
+  const ask = useAskAboutDocument();
+  const { can } = useAuth();
+  const roleBlocked = !canDelete && !can("delete_documents");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -84,6 +102,11 @@ function RowMenu({
         <DropdownMenuItem onSelect={() => onOpen(doc)}>
           <Eye /> Open
         </DropdownMenuItem>
+        {ask && (
+          <DropdownMenuItem onSelect={() => ask(doc)} className={askOnlyHere ? "sm:hidden" : undefined}>
+            <MessageSquareText /> Ask about this document
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onSelect={() => onDownload(doc)}>
           <Download /> Download
         </DropdownMenuItem>
@@ -93,6 +116,18 @@ function RowMenu({
             <DropdownMenuItem tone="danger" onSelect={() => onDelete(doc)}>
               <Trash2 /> Delete
             </DropdownMenuItem>
+          </>
+        )}
+        {roleBlocked && (
+          <>
+            <DropdownMenuSeparator />
+            <Tooltip content="Your role can't do this" side="left">
+              <span className="block">
+                <DropdownMenuItem disabled>
+                  <Trash2 /> Delete
+                </DropdownMenuItem>
+              </span>
+            </Tooltip>
           </>
         )}
       </DropdownMenuContent>
@@ -112,6 +147,7 @@ interface ListProps {
 }
 
 export function DocumentTable({ docs, sort, onSort, canDelete, onOpen, onDownload, onDelete, activeId }: ListProps) {
+  const ask = useAskAboutDocument();
   const dir = (k: DocSort["key"]) => (sort.key === k ? sort.dir : null);
   return (
     <TableContainer>
@@ -176,6 +212,22 @@ export function DocumentTable({ docs, sort, onSort, canDelete, onOpen, onDownloa
                 <TableCell className="tnum hidden whitespace-nowrap text-right text-sm text-fg-muted md:table-cell">{formatBytes(d.file_size)}</TableCell>
                 <TableCell>
                   <div className="flex items-center justify-end gap-0.5">
+                    {ask && (
+                      <Tooltip content="Ask about this document">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Ask about ${d.filename}`}
+                          className="hidden sm:inline-flex"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            ask(d);
+                          }}
+                        >
+                          <MessageSquareText />
+                        </Button>
+                      </Tooltip>
+                    )}
                     <Tooltip content="Download">
                       <Button
                         variant="ghost"
@@ -190,7 +242,7 @@ export function DocumentTable({ docs, sort, onSort, canDelete, onOpen, onDownloa
                         <Download />
                       </Button>
                     </Tooltip>
-                    <RowMenu doc={d} canDelete={canDelete(d)} onOpen={onOpen} onDownload={onDownload} onDelete={onDelete} />
+                    <RowMenu doc={d} askOnlyHere canDelete={canDelete(d)} onOpen={onOpen} onDownload={onDownload} onDelete={onDelete} />
                   </div>
                 </TableCell>
               </TableRow>

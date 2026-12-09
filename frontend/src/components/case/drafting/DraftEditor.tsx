@@ -908,6 +908,15 @@ function EditorBody({
                 <ShieldCheck />
                 <span className="hidden sm:inline">Finalise</span>
               </Button>
+            ) : editable ? (
+              <Tooltip content="Your role can't do this" side="bottom">
+                <span tabIndex={0}>
+                  <Button variant="primary" size="sm" aria-label="Finalise (not available to your role)" disabled>
+                    <ShieldCheck />
+                    <span className="hidden sm:inline">Finalise</span>
+                  </Button>
+                </span>
+              </Tooltip>
             ) : null}
             {wide ? (
               <Tooltip content={panelOpen ? "Hide the side panel" : "Show checks, revise and details"}>

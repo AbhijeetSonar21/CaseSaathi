@@ -6,6 +6,8 @@ import { useAuth } from "@/context/AuthContext";
 import { caseApi, invalidate, useApi } from "@/lib/data";
 import type { ApiError } from "@/lib/api";
 import type { CaseDetail } from "@/lib/types";
+import { useAssistant } from "./assistant/AssistantContext";
+import type { AssistantScope } from "./assistant/scope";
 import { normalizeSection, type SectionId } from "./sections";
 
 export interface CasePermissions {
@@ -15,6 +17,8 @@ export interface CasePermissions {
   approve: boolean;
   /** Close, reopen, trash, restore. */
   lifecycle: boolean;
+  /** Remove a hearing from the court calendar. */
+  deleteHearings: boolean;
   /** Permanently delete. */
   deletePermanently: boolean;
   manageTeam: boolean;
@@ -37,12 +41,10 @@ interface CaseContextValue {
   /** Current section (from ?tab=). */
   section: SectionId;
   setSection: (s: SectionId, extra?: Record<string, string | null>) => void;
-  /** Unified case assistant panel. */
+  /** The case assistant (see useAssistant for the full API: scope, width, conversation). */
   assistantOpen: boolean;
-  openAssistant: (question?: string) => void;
+  openAssistant: (question?: string, scope?: AssistantScope) => void;
   closeAssistant: () => void;
-  pendingQuestion: string | null;
-  consumePendingQuestion: () => string | null;
   /** Language the user wants to read case content in ("original" = as written). */
   readIn: string;
   setReadIn: (lang: string) => void;
@@ -53,24 +55,17 @@ const CaseContext = React.createContext<CaseContextValue | null>(null);
 export function CaseProvider({ caseId, children }: { caseId: string; children: React.ReactNode }) {
   const router = useRouter();
   const params = useSearchParams();
-  const { user } = useAuth();
+  const { user, can: has } = useAuth();
   const api = React.useMemo(() => caseApi(caseId), [caseId]);
   const { data, error, isLoading, mutate } = useApi<CaseDetail>(api.detail);
 
   const section = normalizeSection(params.get("tab"));
-  const [assistantOpen, setAssistantOpen] = React.useState(false);
-  const [pendingQuestion, setPendingQuestion] = React.useState<string | null>(null);
+  const assistant = useAssistant();
   const [readIn, setReadInState] = React.useState<string>("original");
 
-  // Deep links: ?ask=… opens the assistant with a question; ?tab=qa (old links) opens it too; ?read=te sets the reading language.
+  // Deep link: ?read=te sets the reading language. (?ask=… and ?tab=qa open the assistant: see AssistantProvider.)
   React.useEffect(() => {
-    const ask = params.get("ask");
-    const tab = params.get("tab");
     const read = params.get("read");
-    if (ask || tab === "qa") {
-      setPendingQuestion(ask || null);
-      setAssistantOpen(true);
-    }
     if (read) setReadInState(read);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -86,14 +81,15 @@ export function CaseProvider({ caseId, children }: { caseId: string; children: R
     [params, router, caseId],
   );
 
-  const role = user?.role;
+  // What this person's role may do comes from Team & roles (the standard access is the same as it has always been).
   const can: CasePermissions = {
-    verify: role === "senior_advocate" || role === "junior_advocate",
-    approve: role === "senior_advocate",
-    lifecycle: role === "senior_advocate" || role === "junior_advocate",
-    deletePermanently: role === "senior_advocate",
-    manageTeam: role === "senior_advocate",
-    editDetails: role === "senior_advocate" || role === "junior_advocate",
+    verify: has("verify_facts"),
+    approve: has("approve_client_updates"),
+    lifecycle: has("edit_cases") || has("trash_cases"),
+    deleteHearings: has("delete_hearings"),
+    deletePermanently: has("erase_cases"),
+    manageTeam: has("manage_case_team"),
+    editDetails: has("edit_cases"),
   };
 
   const value: CaseContextValue = {
@@ -109,18 +105,9 @@ export function CaseProvider({ caseId, children }: { caseId: string; children: R
     isTrashed: !!data?.deleted_at,
     section,
     setSection,
-    assistantOpen,
-    openAssistant: (q) => {
-      setPendingQuestion(q ?? null);
-      setAssistantOpen(true);
-    },
-    closeAssistant: () => setAssistantOpen(false),
-    pendingQuestion,
-    consumePendingQuestion: () => {
-      const q = pendingQuestion;
-      setPendingQuestion(null);
-      return q;
-    },
+    assistantOpen: assistant.isOpen,
+    openAssistant: (question, scope) => assistant.open({ question, scope }),
+    closeAssistant: assistant.close,
     readIn,
     setReadIn: setReadInState,
   };

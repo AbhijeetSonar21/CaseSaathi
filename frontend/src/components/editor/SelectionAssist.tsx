@@ -3,6 +3,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
+import { TextSelection } from "@tiptap/pm/state";
 import { autoUpdate, computePosition, flip, offset, shift, type VirtualElement } from "@floating-ui/dom";
 import {
   ArrowUp,
@@ -35,7 +36,15 @@ import {
 import { DictateButton, LevelMeter, useDictation } from "@/components/voice";
 import { DiffText, changedWordCount } from "./DiffText";
 import { selectionLockKey } from "./SelectionLock";
-import { QUICK_ACTIONS, requestRewrite, type EditorSurface, type RewriteAction, type SuggestionFetcher } from "./rewrite";
+import {
+  MAX_REWRITE_CHARS,
+  QUICK_ACTIONS,
+  requestRewrite,
+  requestRewriteInParts,
+  type EditorSurface,
+  type RewriteAction,
+  type SuggestionFetcher,
+} from "./rewrite";
 
 export interface AcceptedEdit {
   action: RewriteAction;
@@ -43,6 +52,17 @@ export interface AcceptedEdit {
   target_language?: string;
   original: string;
   replacement: string;
+  /** The whole text was changed, not a selection. */
+  whole?: boolean;
+}
+
+/** What the editor around it can ask of the assistant. */
+export interface SelectionAssistHandle {
+  /**
+   * "Change this…": opens the instruction box for the selected text, or for the whole text when nothing is selected.
+   * Same box, same comparison (Accept, Retry, Discard) either way.
+   */
+  change: () => void;
 }
 
 interface Props {
@@ -72,13 +92,21 @@ function actionLabel(p: Pending) {
   return p.label;
 }
 
+function toDoc(text: string) {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  return { type: "doc", content: lines.map((l) => ({ type: "paragraph", content: l ? [{ type: "text", text: l }] : [] })) };
+}
+
 function toInsertContent(text: string) {
   const lines = text.replace(/\r\n/g, "\n").split("\n");
   if (lines.length === 1) return [{ type: "text", text: lines[0] }];
   return lines.map((l) => ({ type: "paragraph", content: l ? [{ type: "text", text: l }] : [] }));
 }
 
-export function SelectionAssist({ editor, caseId, surface = "other", languageHint, fetchSuggestion = requestRewrite, onAccepted, disabled }: Props) {
+export const SelectionAssist = React.forwardRef<SelectionAssistHandle, Props>(function SelectionAssist(
+  { editor, caseId, surface = "other", languageHint, fetchSuggestion = requestRewrite, onAccepted, disabled },
+  handleRef,
+) {
   const languages = useLanguages();
   const [phase, setPhase] = React.useState<Phase>("idle");
   const [instruction, setInstruction] = React.useState("");
@@ -86,9 +114,16 @@ export function SelectionAssist({ editor, caseId, surface = "other", languageHin
   const [original, setOriginal] = React.useState("");
   const [replacement, setReplacement] = React.useState("");
   const [warnings, setWarnings] = React.useState<string[]>([]);
+  const [notes, setNotes] = React.useState<string[]>([]);
   const [error, setError] = React.useState<string | null>(null);
   const [view, setView] = React.useState<"changes" | "result">("changes");
   const [container, setContainer] = React.useState<HTMLElement | null>(null);
+  /** The change applies to the whole text, not to a selection. */
+  const [whole, setWhole] = React.useState(false);
+  const wholeRef = React.useRef(false);
+  wholeRef.current = whole;
+  const [progress, setProgress] = React.useState<{ part: number; total: number } | null>(null);
+  const [parts, setParts] = React.useState(1);
 
   const floatingRef = React.useRef<HTMLDivElement | null>(null);
   const abortRef = React.useRef<AbortController | null>(null);
@@ -117,8 +152,14 @@ export function SelectionAssist({ editor, caseId, surface = "other", languageHin
       if (editor && !editor.isDestroyed) {
         const r = selectionLockKey.getState(editor.state);
         editor.commands.unlockRange();
-        if (refocus && r) editor.chain().focus().setTextSelection(r).run();
+        // Never leave the whole text selected: the next keystroke would replace all of it.
+        if (refocus && r) {
+          if (wholeRef.current) editor.chain().focus().run();
+          else editor.chain().focus().setTextSelection(r).run();
+        }
       }
+      setWhole(false);
+      setProgress(null);
       setPhase("idle");
       setInstruction("");
       setPending(null);
@@ -159,7 +200,17 @@ export function SelectionAssist({ editor, caseId, surface = "other", languageHin
   React.useLayoutEffect(() => {
     if (!editor || phase === "idle" || !floatingRef.current) return;
     const el = floatingRef.current;
-    const virtual: VirtualElement = {
+    const wrapper = whole ? (editor.view.dom.closest(".cs-editor") as HTMLElement | null) : null;
+    const virtual: VirtualElement = wrapper
+      ? {
+          // The whole text: sit just under the editor (or over it when there is no room), not beside the words.
+          getBoundingClientRect: () => {
+            const r = wrapper.getBoundingClientRect();
+            const bottom = Math.min(r.bottom, window.innerHeight);
+            return new DOMRect(r.left, Math.max(0, bottom - 2), r.width, 2);
+          },
+        }
+      : {
       getBoundingClientRect: () => {
         const r = getRange();
         if (!r || editor.isDestroyed) return new DOMRect();
@@ -170,7 +221,7 @@ export function SelectionAssist({ editor, caseId, surface = "other", languageHin
         return new DOMRect(left, start.top, Math.max(1, right - left), end.bottom - start.top);
       },
     };
-    const placement = phase === "toolbar" ? "top" : "bottom-start";
+    const placement = phase === "toolbar" && !whole ? "top" : "bottom-start";
     const run = () =>
       computePosition(virtual, el, {
         placement,
@@ -189,7 +240,7 @@ export function SelectionAssist({ editor, caseId, surface = "other", languageHin
       editor.off("selectionUpdate", follow);
       editor.off("update", follow);
     };
-  }, [editor, phase, getRange]);
+  }, [editor, phase, getRange, whole]);
 
   /* ---------------- keyboard ---------------- */
   React.useEffect(() => {
@@ -229,24 +280,32 @@ export function SelectionAssist({ editor, caseId, surface = "other", languageHin
     if (!r) return;
     const doc = editor.state.doc;
     const text = doc.textBetween(r.from, r.to, "\n");
-    const before = doc.textBetween(Math.max(0, r.from - 800), r.from, "\n");
-    const after = doc.textBetween(r.to, Math.min(doc.content.size, r.to + 800), "\n");
+    const before = whole ? "" : doc.textBetween(Math.max(0, r.from - 800), r.from, "\n");
+    const after = whole ? "" : doc.textBetween(r.to, Math.min(doc.content.size, r.to + 800), "\n");
     setPending(p);
+    setProgress(null);
+    setParts(1);
     setOriginal(text);
     setWarnings([]);
+    setNotes([]);
     setError(null);
     setPhase("loading");
     abortRef.current?.abort();
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     try {
-      const res = await fetchSuggestion(
-        { text, before, after, action: p.action, instruction: p.instruction, target_language: p.target_language, case_id: caseId, surface },
-        ctrl.signal,
-      );
+      const req = { text, before, after, action: p.action, instruction: p.instruction, target_language: p.target_language, case_id: caseId, surface };
+      // A very long text is changed part by part and put back together.
+      const res =
+        text.length > MAX_REWRITE_CHARS
+          ? await requestRewriteInParts(fetchSuggestion, req, ctrl.signal, (part, total) => setProgress({ part, total }))
+          : await fetchSuggestion(req, ctrl.signal);
       if (ctrl.signal.aborted) return;
       if (!res.replacement) throw new Error("No suggestion came back. Try rewording your request.");
+      setParts("parts" in res && typeof res.parts === "number" ? res.parts : 1);
+      setProgress(null);
       setReplacement(res.replacement);
+      setNotes(res.notes ?? []);
       setWarnings(res.warnings ?? []);
       setView(p.action === "translate" ? "result" : "changes");
       setPhase("suggestion");
@@ -261,12 +320,50 @@ export function SelectionAssist({ editor, caseId, surface = "other", languageHin
     if (!editor || !pending) return;
     const r = getRange();
     if (!r) return reset();
-    editor.chain().focus().insertContentAt(r, toInsertContent(replacement)).unlockRange().run();
-    onAccepted?.({ action: pending.action, instruction: pending.instruction, target_language: pending.target_language, original, replacement });
+    if (whole) {
+      editor.chain().focus().unlockRange().setContent(toDoc(replacement), { emitUpdate: true }).run();
+    } else {
+      editor.chain().focus().insertContentAt(r, toInsertContent(replacement)).unlockRange().run();
+    }
+    onAccepted?.({
+      action: pending.action,
+      instruction: pending.instruction,
+      target_language: pending.target_language,
+      original,
+      replacement,
+      whole: whole || undefined,
+    });
     setPhase("idle");
     setPending(null);
     setInstruction("");
+    setWhole(false);
+    setProgress(null);
   };
+
+  /* ---------------- "Change this…" from outside: selection, or the whole text ---------------- */
+  React.useImperativeHandle(
+    handleRef,
+    () => ({
+      change: () => {
+        if (!editor || editor.isDestroyed || disabled || !editor.isEditable) return;
+        const { from, to, empty } = editor.state.selection;
+        const picked = !empty && editor.state.doc.textBetween(from, to, " ").trim().length >= 2;
+        if (picked) {
+          editor.commands.lockRange(from, to);
+          setWhole(false);
+        } else {
+          const all = { from: TextSelection.atStart(editor.state.doc).from, to: TextSelection.atEnd(editor.state.doc).to };
+          if (all.from >= all.to) return;
+          editor.commands.lockRange(all.from, all.to);
+          setWhole(true);
+        }
+        setInstruction("");
+        setError(null);
+        setPhase("instruct");
+      },
+    }),
+    [editor, disabled],
+  );
 
   const submitInstruction = () => {
     const ins = instruction.trim();
@@ -423,7 +520,8 @@ export function SelectionAssist({ editor, caseId, surface = "other", languageHin
         ))}
 
       {phase === "instruct" && (
-        <div className="w-[min(460px,calc(100vw-24px))] rounded-xl border border-border bg-surface p-2 shadow-lg">
+        <div className="w-[min(480px,calc(100vw-24px))] rounded-xl border border-border bg-surface p-2 shadow-lg">
+          {whole && <p className="px-2 pb-1 pt-0.5 text-2xs font-semibold uppercase tracking-wide text-fg-subtle">Change the whole text</p>}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -436,7 +534,9 @@ export function SelectionAssist({ editor, caseId, surface = "other", languageHin
               autoFocus
               value={instruction}
               onChange={(e) => setInstruction(e.target.value)}
-              placeholder="Describe the change, e.g. “make it firmer about the deadline”"
+              placeholder={
+                whole ? "e.g. “make it shorter and more formal”" : "Describe the change, e.g. “make it firmer about the deadline”"
+              }
               className="h-9 min-w-0 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-fg-faint"
               aria-label="Describe the change"
             />
@@ -455,7 +555,47 @@ export function SelectionAssist({ editor, caseId, surface = "other", languageHin
               <ArrowUp />
             </Button>
           </form>
+          {whole && (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border px-1 pt-2" role="group" aria-label="Quick changes to the whole text">
+              {QUICK_ACTIONS.map((a) => (
+                <button
+                  key={a.action}
+                  type="button"
+                  title={a.hint}
+                  onClick={() => void run({ action: a.action, label: a.label })}
+                  className="h-7 rounded-full border border-border bg-surface px-2.5 text-xs text-fg-muted transition-colors hover:border-primary-border hover:bg-primary-soft hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {a.label}
+                </button>
+              ))}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="flex h-7 items-center gap-1 rounded-full border border-border bg-surface px-2.5 text-xs text-fg-muted transition-colors hover:border-primary-border hover:bg-primary-soft hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Languages className="size-3.5" />
+                    Translate
+                    <ChevronDown className="size-3" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="max-h-72 w-56 overflow-y-auto">
+                  <DropdownMenuLabel>Translate the text to</DropdownMenuLabel>
+                  {translateTargets.map((l) => (
+                    <DropdownMenuItem
+                      key={l.code}
+                      onSelect={() => void run({ action: "translate", target_language: l.code, label: `Translate to ${l.name}` })}
+                    >
+                      <span lang={l.bcp47}>{l.native}</span>
+                      {l.code !== "en" && <span className="ml-auto pl-2 text-xs text-fg-subtle">{l.name}</span>}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )}
           <p className="mt-1.5 px-2 text-2xs text-fg-subtle">
+            {whole ? "Or ask for an addition, e.g. “add that the next hearing is on 22 December”. " : ""}
             Type or speak in any language · <Kbd>Esc</Kbd> to cancel
           </p>
         </div>
@@ -484,7 +624,8 @@ export function SelectionAssist({ editor, caseId, surface = "other", languageHin
             {phase === "loading" && (
               <div className="space-y-2" aria-busy>
                 <div className="flex items-center gap-2 text-sm text-fg-subtle">
-                  <Loader2 className="size-4 animate-spin" /> Working on it…
+                  <Loader2 className="size-4 animate-spin" />
+                  {progress && progress.total > 1 ? `Working on it… part ${progress.part} of ${progress.total}` : "Working on it…"}
                 </div>
                 <div className="h-3 w-11/12 animate-pulse rounded bg-surface-sunken" />
                 <div className="h-3 w-4/5 animate-pulse rounded bg-surface-sunken" />
@@ -492,7 +633,18 @@ export function SelectionAssist({ editor, caseId, surface = "other", languageHin
             )}
             {phase === "suggestion" && (
               <div className="space-y-3">
-                <DiffText before={original} after={replacement} mode={view === "changes" ? "inline" : "after"} />
+                {notes.length > 0 && (
+                  <Notice tone="neutral">
+                    {notes.map((n) => (
+                      <span key={n} className="block">
+                        {n}
+                      </span>
+                    ))}
+                  </Notice>
+                )}
+                {parts > 1 && (
+                  <Notice tone="neutral">This text is long, so it was changed in {parts} parts. Read it through before you accept.</Notice>
+                )}
                 {warnings.length > 0 && (
                   <Notice tone="warning" title="Check before accepting">
                     <ul className="list-disc space-y-0.5 pl-4">
@@ -502,6 +654,7 @@ export function SelectionAssist({ editor, caseId, surface = "other", languageHin
                     </ul>
                   </Notice>
                 )}
+                <DiffText before={original} after={replacement} mode={view === "changes" ? "inline" : "after"} />
               </div>
             )}
             {phase === "error" && <Notice tone="danger">{error}</Notice>}
@@ -519,7 +672,12 @@ export function SelectionAssist({ editor, caseId, surface = "other", languageHin
                   <RotateCcw /> Retry
                 </Button>
               )}
-              <Button size="sm" variant="primary" onClick={accept} disabled={phase !== "suggestion"}>
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={accept}
+                disabled={phase !== "suggestion" || (pending.action !== "spoken" && replacement.trim() === original.trim())}
+              >
                 <Check /> Accept
               </Button>
             </div>
@@ -530,4 +688,4 @@ export function SelectionAssist({ editor, caseId, surface = "other", languageHin
   );
 
   return createPortal(node, container);
-}
+});

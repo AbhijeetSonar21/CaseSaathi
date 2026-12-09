@@ -232,6 +232,11 @@ def supported_units(cands: list[retrieval.Candidate], groups: list[retrieval.Gro
             for unit in grounding._units(text):
                 if len(unit) < 4:
                     continue
+                if name_groups and not focus_groups(groups):
+                    # "Who is Deshmukh?": nothing but a name was asked, so the sentence must be about that name
+                    u_norm0 = lex.normalise_text(unit)
+                    if not all(any(ph in u_norm0 for ph in g.phrases) or any(t in u_norm0 for t in g.tokens) for g in name_groups):
+                        continue
                 titled_ok = "name" in use_c and titled_person(unit) and all(
                     _unit_matches(passage_norm, {lex.stem(w) if w.isascii() else w for w in lex.tokenize(passage_norm)}, g) for g in focus_groups(groups))
                 # a task is one small record (its due date answers a question about its title); a document page belongs to its file name (Sale_Deed_2015.pdf)
@@ -246,6 +251,8 @@ def supported_units(cands: list[retrieval.Candidate], groups: list[retrieval.Gro
                 ok = False
                 if titled_ok:
                     ok = True
+                elif name_groups and not focus_groups(groups) and use_c == ["name"]:
+                    ok = True  # "Who is Deshmukh?": a sentence that names him is the answer
                 for t in ([] if ok else use_c):
                     r = name_near(unit, role_groups, question_terms) if t == "name" else has_type(unit, t, question_terms)
                     if r is not False:

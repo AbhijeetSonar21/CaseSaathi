@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Check, CheckCircle2, Copy, Languages, Lock, MessageCircle } from "lucide-react";
 import { AiLabel } from "@/components/common/AiLabel";
-import { Badge, Button, Card, Notice, Skeleton, toast, useConfirm } from "@/components/ui";
+import { Badge, Button, Card, Notice, Skeleton, Tooltip, toast, useConfirm } from "@/components/ui";
 import { SmartEditor, type EditSource } from "@/components/editor";
 import { HistoryButton } from "@/components/history/VersionHistory";
 import { ReadInSwitch, TranslatedNote, useEntityTranslation } from "@/components/translate/ReadIn";
@@ -298,6 +298,14 @@ export function UpdateCard({
                 <Lock className="size-4 text-fg-subtle" aria-hidden />
                 Waiting for a senior advocate to approve. You can share it once it is approved.
               </p>
+              <Tooltip content="Your role can't do this">
+                <span tabIndex={0}>
+                  <Button variant="primary" size="sm" disabled aria-label="Approve update (not available to your role)">
+                    <CheckCircle2 />
+                    Approve update
+                  </Button>
+                </span>
+              </Tooltip>
               {canWriteAnother && <NewLanguageDraft update={u} caseId={caseId} onCreated={(c) => onCreated?.(c)} />}
             </>
           )

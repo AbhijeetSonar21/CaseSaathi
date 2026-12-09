@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export const inputBase = [
-  "w-full rounded-md border border-border-strong/80 bg-surface text-fg shadow-xs",
+  "w-full rounded-lg border border-border-strong/60 bg-surface text-fg",
   "placeholder:text-fg-faint",
   "transition-[border-color,box-shadow] duration-150",
   "hover:border-border-strong",

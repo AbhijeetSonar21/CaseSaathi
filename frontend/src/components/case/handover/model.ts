@@ -51,8 +51,8 @@ export function usePeople() {
 }
 
 export function useMe() {
-  const { user } = useAuth();
-  return { user, isSenior: user?.role === "senior_advocate" };
+  const { user, can } = useAuth();
+  return { user, isSenior: user?.role === "senior_advocate", canWrite: can("write_handovers") };
 }
 
 /** The language a handover's own text is written in (the server's record, else the script it is written in). */

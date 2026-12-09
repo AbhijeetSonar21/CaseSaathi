@@ -20,7 +20,7 @@ export const TabsList = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <TabsPrimitive.List
     ref={ref}
-    className={cn("scroll-thin flex items-center gap-1 overflow-x-auto border-b border-border", className)}
+    className={cn("scroll-thin flex items-center gap-1 overflow-x-auto border-b border-border/70", className)}
     {...props}
   />
 ));
@@ -34,8 +34,8 @@ export const TabsTrigger = React.forwardRef<
     ref={ref}
     className={cn(
       "group relative -mb-px inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-2.5 text-sm font-medium text-fg-subtle transition-colors",
-      "hover:text-fg data-[state=active]:border-primary data-[state=active]:text-fg",
-      "[&_svg]:size-4 [&_svg]:text-fg-faint data-[state=active]:[&_svg]:text-primary",
+      "hover:text-fg data-[state=active]:border-fg data-[state=active]:text-fg",
+      "[&_svg]:size-4 [&_svg]:text-fg-faint data-[state=active]:[&_svg]:text-fg-muted",
       className,
     )}
     {...props}
@@ -43,7 +43,7 @@ export const TabsTrigger = React.forwardRef<
     {icon}
     {children}
     {count !== undefined && count !== null && count !== 0 && (
-      <span className="tnum rounded-full bg-surface-sunken px-1.5 py-px text-2xs font-semibold text-fg-subtle group-data-[state=active]:bg-primary-soft group-data-[state=active]:text-primary">
+      <span className="tnum rounded-full bg-surface-sunken px-1.5 py-px text-2xs font-semibold text-fg-subtle group-data-[state=active]:bg-surface-sunken group-data-[state=active]:text-fg-muted">
         {count}
       </span>
     )}
@@ -82,7 +82,7 @@ export function Segmented<T extends string>({
       value={value}
       onValueChange={(v) => v && onValueChange(v as T)}
       aria-label={ariaLabel}
-      className={cn("inline-flex items-center gap-0.5 rounded-lg border border-border bg-surface-sunken p-0.5", className)}
+      className={cn("inline-flex items-center gap-0.5 rounded-lg bg-surface-sunken p-0.5", className)}
     >
       {options.map((o) => (
         <ToggleGroupPrimitive.Item
@@ -92,7 +92,7 @@ export function Segmented<T extends string>({
           className={cn(
             "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 font-medium text-fg-subtle transition-all",
             size === "xs" ? "h-6 text-xs" : "h-7 text-sm",
-            "hover:text-fg data-[state=on]:bg-surface data-[state=on]:text-fg data-[state=on]:shadow-sm",
+            "hover:text-fg data-[state=on]:bg-surface data-[state=on]:text-fg data-[state=on]:shadow-xs",
             "disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-3.5",
           )}
         >
@@ -275,7 +275,7 @@ export function Select({
         id={id}
         aria-label={ariaLabel}
         className={cn(
-          "inline-flex w-full items-center justify-between gap-2 rounded-md border border-border-strong/80 bg-surface px-3 text-left text-fg shadow-xs transition-[border-color,box-shadow]",
+          "inline-flex w-full items-center justify-between gap-2 rounded-lg border border-border-strong/60 bg-surface px-3 text-left text-fg transition-[border-color,box-shadow]",
           "hover:border-border-strong focus:border-primary focus:shadow-focus focus:outline-none data-[placeholder]:text-fg-faint",
           "disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:opacity-70 [&>span]:truncate",
           size === "sm" ? "h-8 text-sm" : "h-9 text-base",

@@ -19,10 +19,14 @@ The result dict is what the API returns (see docs/revamp/05-ai-contract.md).
 
 from __future__ import annotations
 
+import copy
+import hashlib
 import logging
+import os
 import re
 import time
 import uuid
+from collections import OrderedDict
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal, Optional
 
@@ -53,6 +57,15 @@ OUT_OF_SCOPE = {
 }
 LEAD_IN = {"en": "", "hi": "रिकॉर्ड के अनुसार: ", "mr": "नोंदींनुसार: ", "te": "రికార్డుల ప్రకారం: ", "ta": "பதிவுகளின்படி: "}
 LEAD_IN_ROMAN = {"hi": "Records ke anusaar: ", "mr": "Nondinusar: ", "te": "Records prakaaram: ", "ta": "Pathivugalin padi: "}
+NOT_FOUND_DOC = {
+    "en": "Not found in this document.",
+    "hi": "इस दस्तावेज़ में नहीं मिला।",
+    "mr": "या दस्तऐवजात आढळले नाही.",
+    "te": "ఈ పత్రంలో కనుగొనబడలేదు.",
+    "ta": "இந்த ஆவணத்தில் கிடைக்கவில்லை.",
+}
+UNSUPPORTED_LANGUAGE = ("I can read questions in English, Hindi, Marathi, Telugu and Tamil here. "
+                        "Please ask in one of these languages, or write the question in English letters.")
 PART_MISSING = {"en": "Not found in the records: {}.", "hi": "रिकॉर्ड में नहीं मिला: {}।", "mr": "नोंदींमध्ये आढळले नाही: {}.", "te": "రికార్డులలో కనుగొనబడలేదు: {}.", "ta": "பதிவுகளில் கிடைக்கவில்லை: {}."}
 
 SOURCE_LEAD = {
@@ -118,6 +131,14 @@ class _AnswerOut(BaseModel):
     # output the answer waited for and nobody used
 
 
+class _AnswerOnly(BaseModel):
+    """The shorter reply: the supporting words are picked from the cited records afterwards (grounding.best_quote), which is
+    verbatim by construction. Asking the writer to copy them out costs a third of its output time and was the source of
+    'quote not verbatim' repairs."""
+    found: bool = Field(description="False when the evidence does not answer the question")
+    answer: str = Field(description="The answer, every claim followed by its evidence id in square brackets, e.g. [E1]")
+
+
 class _GradeOut(BaseModel):
     relevant: list[str] = Field(description="Ids of the evidence items that help answer the question")
 
@@ -154,11 +175,24 @@ def _decline(plan: qu.QueryPlan, language: str) -> dict[str, Any]:
     }
 
 
-def _not_found(language: str, degraded: bool = False) -> dict[str, Any]:
+def _unsupported_language(language: str) -> dict[str, Any]:
     return {
         "found_in_records": False,
         "outcome": "not_found",
-        "answer": NOT_FOUND,
+        "answer": UNSUPPORTED_LANGUAGE,
+        "answer_language": "en",
+        "citations": [],
+        "confidence": None,
+        "follow_ups": [],
+        "degraded": False,
+    }
+
+
+def _not_found(language: str, degraded: bool = False, in_document: bool = False) -> dict[str, Any]:
+    return {
+        "found_in_records": False,
+        "outcome": "not_found",
+        "answer": NOT_FOUND_DOC.get(language, NOT_FOUND_DOC["en"]) if in_document else NOT_FOUND,
         "answer_language": language,
         "citations": [],
         "confidence": None,
@@ -448,8 +482,12 @@ _SYSTEM = (
 )
 
 
+_SYSTEM_NO_QUOTES = _SYSTEM.replace("8. In quotes, copy the supporting words exactly from the evidence item, without changing them.\n", "8. Do not copy long passages: say it in your own words, keeping names, numbers and dates exact.\n")
+
+
 def _lang_instruction(language: str, romanised: bool) -> str:
-    names = {"en": "English", "hi": "Hindi", "mr": "Marathi", "te": "Telugu", "ta": "Tamil"}
+    names = {"en": "English", "hi": "Hindi", "mr": "Marathi", "te": "Telugu", "ta": "Tamil", "kn": "Kannada", "bn": "Bengali", "gu": "Gujarati",
+             "ml": "Malayalam", "pa": "Punjabi", "or": "Odia", "ur": "Urdu"}
     if language == "en":
         return "Write the answer in English."
     name = names.get(language, language)
@@ -467,7 +505,8 @@ async def compose_answer(*, plan: qu.QueryPlan, ledger: list[LedgerItem], langua
         return _extractive(plan, ledger, language, **extract_kw)
 
     ev = "\n\n".join(
-        f"[{i.eid}] {_label_for_ledger(i.cand)}\n{i.cand.text}" + (f"\n(English rendering: {i.cand.text_en})" if i.cand.text_en and i.cand.text_en != i.cand.text else "")
+        f"[{i.eid}] {_label_for_ledger(i.cand)}\n{grounding.strip_instructions(i.cand.text)}"
+        + (f"\n(English rendering: {grounding.strip_instructions(i.cand.text_en)})" if i.cand.text_en and i.cand.text_en != i.cand.text else "")
         for i in ledger
     )
     convo = ""
@@ -480,7 +519,9 @@ async def compose_answer(*, plan: qu.QueryPlan, ledger: list[LedgerItem], langua
         f"{'This question is about the handover between the senior and junior advocate.' + chr(10) if scope == 'handover' else ''}"
         f"{_lang_instruction(language, plan.romanised)}{note}"
     )
-    res = await gateway.generate_json("qa", prompt=prompt, schema=_AnswerOut, system=_SYSTEM, deadline_s=deadline_s)
+    with_quotes = os.environ.get("CS_QA_QUOTES", "0") == "1"
+    res = await gateway.generate_json("qa", prompt=prompt, schema=_AnswerOut if with_quotes else _AnswerOnly,
+                                      system=_SYSTEM if with_quotes else _SYSTEM_NO_QUOTES, deadline_s=deadline_s)
     if not res.ok or res.data is None:
         gateway.report_fail_open("grounded_qa.compose", "answer_model_unavailable_used_extractive", "QUALITY", res.error)
         out = _extractive(plan, ledger, language, **extract_kw)
@@ -492,7 +533,7 @@ async def compose_answer(*, plan: qu.QueryPlan, ledger: list[LedgerItem], langua
     answer_text = grounding.normalise_refs(lex.ascii_digits(d.answer.strip()), valid)
     refs = list(dict.fromkeys(_REF.findall(answer_text)))
     quote_map: dict[str, str] = {}
-    for q in d.quotes:
+    for q in getattr(d, "quotes", []):
         m = re.search(r"E\d{1,3}", q.ref or "", re.I)
         if m and q.quote.strip():
             quote_map.setdefault(m.group(0).upper(), q.quote)
@@ -521,9 +562,9 @@ _ENTITY_STOP = {"The", "This", "That", "Client", "Advocate", "Sir", "Madam", "He
 
 
 async def suggest_followups(session: AsyncSession, case_id: uuid.UUID, *, question: str, used: list[retrieval.Candidate], role: str, scope: str,
-                            preferred: Optional[list[str]] = None, limit: int = 3) -> list[str]:
+                            preferred: Optional[list[str]] = None, limit: int = 3, document_id: Optional[uuid.UUID] = None) -> list[str]:
     """Follow-up questions the records can answer. Each is checked with the lexical search before it is offered."""
-    corpus = await retrieval._load_corpus(session, case_id, role)
+    corpus = await retrieval._load_corpus(session, case_id, role, document_id)
     kinds = {p.source_type for p in corpus.passages}
     asked = lex.normalise_text(question)
     candidates: list[str] = list(preferred or [])
@@ -540,7 +581,8 @@ async def suggest_followups(session: AsyncSession, case_id: uuid.UUID, *, questi
         key = lex.normalise_text(q)
         if key == asked or any(key == lex.normalise_text(o) for o in out):
             continue
-        res = await retrieval.search(session, case_id, q, scope=scope, role=role, limit=4, neighbours=False, embed_inline=False, use_vector=False)
+        res = await retrieval.search(session, case_id, q, scope=scope, role=role, limit=4, neighbours=False, embed_inline=False, use_vector=False,
+                                     document_id=document_id)
         if res.top_score >= settings.QA_REFUSAL_THRESHOLD + 0.1:
             out.append(q)
         if len(out) >= limit:
@@ -722,6 +764,34 @@ async def _add_record_ids(session: AsyncSession, citations: list[dict[str, Any]]
 
 # ═══════════════════════════ the pipeline ═══════════════════════════
 
+# ═══════════════════════════ remembered answers ═══════════════════════════
+# The same question about the same unchanged records, asked again (a retry, a second person, the same screen opened twice),
+# is answered from memory. The key holds everything an answer depends on: case, document, role, scope, question, the
+# conversation, the version of the case's records and the engines in use. Only complete answers written by a real engine
+# are kept; an answer that fell back to the records-only composer is never remembered.
+
+ANSWER_CACHE_SIZE = 256
+ANSWER_CACHE_TTL_S = 3600.0
+_answers: "OrderedDict[tuple, tuple[float, dict[str, Any], list[str]]]" = OrderedDict()
+
+
+def _cache_enabled() -> bool:
+    flag = os.environ.get("CS_QA_CACHE", "")
+    if flag == "0":
+        return False
+    if flag == "force":
+        return True
+    return not os.environ.get("PYTEST_CURRENT_TEST") and gateway.ai_live()   # tests count every answer; Demo Mode is instant anyway
+
+
+def _engine_key() -> tuple:
+    return (settings.ai_mode, bool(settings.has_gemini), bool(settings.has_local_llm), settings.GEMINI_MODEL, settings.LOCAL_LLM_MODEL)
+
+
+def clear_answer_cache() -> None:
+    _answers.clear()
+
+
 async def run(
     session: AsyncSession,
     case_id: uuid.UUID,
@@ -731,22 +801,73 @@ async def run(
     scope: Literal["case", "handover"] = "case",
     role: str = "senior_advocate",
     language: Optional[str] = None,
+    document_id: Optional[uuid.UUID] = None,
 ) -> AnswerResult:
+    """Answer one question from one case, or (with `document_id`, a document of that case) from that one document only."""
+    key: Optional[tuple] = None
+    if _cache_enabled():
+        q = qu.clean_question(question)
+        if q:
+            hist = hashlib.sha256("|".join(f"{h.get('role')}:{qu.strip_control(h.get('content') or '')}" for h in (history or [])[-6:]).encode()).hexdigest()
+            version = await retrieval.data_version(session, case_id, role, document_id)
+            key = (case_id, document_id, role, scope, (language or "").lower(), lex.normalise_text(q), hist, version, _engine_key())
+            hit = _answers.get(key)
+            if hit and time.monotonic() - hit[0] < ANSWER_CACHE_TTL_S:
+                _answers.move_to_end(key)
+                return AnswerResult(copy.deepcopy(hit[1]), ["cached", *hit[2]])
+    out = await _run(session, case_id, question, history=history, scope=scope, role=role, language=language, document_id=document_id)
+    r = out.response
+    if key is not None and not r.get("degraded") and r.get("outcome") in ("answered", "not_found", "out_of_scope") and not {"unsupported_script", "plan_degraded", "no_vector"} & set(out.trace):
+        _answers[key] = (time.monotonic(), copy.deepcopy(r), list(out.trace))
+        while len(_answers) > ANSWER_CACHE_SIZE:
+            _answers.popitem(last=False)
+    return out
+
+
+async def _run(
+    session: AsyncSession,
+    case_id: uuid.UUID,
+    question: str,
+    *,
+    history: Optional[list[dict]] = None,
+    scope: Literal["case", "handover"] = "case",
+    role: str = "senior_advocate",
+    language: Optional[str] = None,
+    document_id: Optional[uuid.UUID] = None,
+) -> AnswerResult:
+    """Answer one question from one case, or (with `document_id`, a document of that case) from that one document only."""
     started = time.monotonic()
     trace: list[str] = []
-    question = (question or "").strip()
-    history = [h for h in (history or []) if (h.get("content") or "").strip()][-6:]
+    question = qu.clean_question(question)   # control characters, spoken fillers, stutters; a pasted paragraph keeps its question
+    history = [{**h, "content": qu.strip_control(h.get("content") or "")} for h in (history or []) if qu.strip_control(h.get("content") or "")][-6:]
+    if not question:
+        trace.append("empty_question")
+        return AnswerResult(_not_found("en", in_document=document_id is not None), trace)
 
     plan = await qu.understand(question, history=history)
     trace.append("understand")
+    if plan.degraded:
+        trace.append("plan_degraded")   # the rewrite failed: the answer below came from the built-in plan only
+    if plan.script not in lex.BUILTIN_SCRIPTS and not plan.used_llm:
+        # Kannada, Bengali, Gujarati ...: only a writer can render these in English. Without one, say so politely.
+        trace.append("unsupported_script")
+        return AnswerResult(_unsupported_language(plan.language), trace)
     if not plan.used_llm:
         # English words written in an Indian script ("बाउंड्री वॉल") that the built-in lexicon cannot map: find them
         # among this case's own words. Live mode's rewrite already renders them in English.
-        extra = await retrieval.loanword_terms(session, case_id, plan.original, role=role)
+        extra = await retrieval.loanword_terms(session, case_id, plan.original, role=role, document_id=document_id)
         if extra:
             plan = replace(plan, english=" ".join(dict.fromkeys(f"{plan.english} {' '.join(extra)}".split())))
             trace.append("loanwords")
+    fixes = await retrieval.name_corrections(session, case_id, plan.names, role=role, document_id=document_id)
+    if fixes:
+        plan = qu.correct_names(plan, fixes)   # "Deshmuk" -> "Deshmukh": the spelling this case's records use
+        trace.append("names_corrected")
     lang = _lang(plan, language)
+    in_doc = document_id is not None
+
+    def not_found(degraded: bool = False) -> AnswerResult:
+        return AnswerResult(_not_found(lang, degraded=degraded, in_document=in_doc), trace)
 
     if plan.intent == "out_of_scope":
         trace.append("out_of_scope")
@@ -755,26 +876,28 @@ async def run(
     res: Optional[retrieval.SearchResult] = None
     relevant: list[retrieval.Candidate] = []
     if plan.intent == "summary" and not case_details.asked_fields(plan.english, plan.original):
-        over = await retrieval.overview_candidates(session, case_id, role=role, scope=scope)
+        over = await retrieval.overview_candidates(session, case_id, role=role, scope=scope, document_id=document_id)
         if over:
             res, relevant = retrieval.SearchResult(over, corpus_size=len(over)), over
             trace.append("overview")
     if res is None:
-        res = await retrieval.search(session, case_id, plan, scope=scope, role=role)
+        res = await retrieval.search(session, case_id, plan, scope=scope, role=role, document_id=document_id)
         trace.append("retrieve")
+        if gateway.embeddings_live() and not res.vector_live and res.corpus_size:
+            trace.append("no_vector")   # the search engine did not answer: this search used words only
         relevant = relevant_candidates(res)
         trace.append("grade")
         if not relevant:
             plan = await qu.reformulate(plan)
             trace.append("reformulate")
-            res = await retrieval.search(session, case_id, plan, scope=scope, role=role, embed_inline=False)
+            res = await retrieval.search(session, case_id, plan, scope=scope, role=role, embed_inline=False, document_id=document_id)
             trace.append("retrieve")
             relevant = relevant_candidates(res)
             trace.append("grade")
     pool = [c for c in res.candidates if not c.neighbour]
     if not relevant and not pool:
         trace.append("not_found")
-        return AnswerResult(_not_found(lang), trace)
+        return not_found()
 
     # answerability: does the case even mention what was asked, and is there a sentence of the right shape (figure, date, name)?
     live = gateway.ai_live()
@@ -783,7 +906,7 @@ async def run(
     trace.append(f"supported:{len(verdict.supported)}")
     if not verdict.answerable:
         trace.append(f"unanswerable:{verdict.reason}")
-        return AnswerResult(_not_found(lang), trace)
+        return not_found()
     # a sentence of the right shape (figure, date, name) about the topic is evidence even when its passage ranked low
     if verdict.supported:
         sup_ids = list(dict.fromkeys(pid for pid, _ in verdict.supported))
@@ -791,7 +914,7 @@ async def run(
         relevant = sup_cands + [c for c in relevant if c.id not in {x.id for x in sup_cands}]
     if not relevant:
         trace.append("not_found")
-        return AnswerResult(_not_found(lang), trace)
+        return not_found()
 
     # live mode: ask which items really help when the evidence is borderline or the checks above are unsure
     slow = gateway.pace("qa")  # on-device engines take longer per step; the overall budget grows with them
@@ -802,7 +925,7 @@ async def run(
             relevant = [c for i, c in enumerate(relevant[:6], 1) if f"G{i}" in keep]
             if not relevant:
                 trace.append("not_found")
-                return AnswerResult(_not_found(lang), trace)
+                return not_found()
         elif verdict.needs_model_check:
             # the grader was the only thing that could settle this and it is unavailable: fail closed with the strict checks,
             # because a wrong answer in a legal record is worse than "not found"
@@ -810,7 +933,7 @@ async def run(
             trace.append("grade_unavailable")
             if not strict.answerable:
                 trace.append(f"unanswerable:{strict.reason}")
-                return AnswerResult(_not_found(lang), trace)
+                return not_found()
             if strict.supported:
                 sup_ids = list(dict.fromkeys(pid for pid, _ in strict.supported))
                 sup_cands = [c for pid in sup_ids for c in pool if str(c.id) == pid][:4]
@@ -849,7 +972,7 @@ async def run(
     if composed is None or not composed.found:
         # the model read the evidence and said it does not answer the question
         trace.append("not_found")
-        return AnswerResult(_not_found(lang, degraded=bool(composed and composed.degraded)), trace)
+        return not_found(degraded=bool(composed and composed.degraded))
 
     final, repaired = await _verify_and_present(
         plan=plan, composed=composed, ledger=ledger, trace=trace, language=lang, recompose=recompose,
@@ -857,7 +980,7 @@ async def run(
     )
     if final is None:
         trace.append("not_found")
-        return AnswerResult(_not_found(lang), trace)
+        return not_found()
 
     answer = final["answer"]
     if subs and parts_answered < parts_total:
@@ -868,7 +991,8 @@ async def run(
     await _add_record_ids(session, final["citations"])
     cited_ids = {c["passage_id"] for c in final["citations"]}
     used = [i.cand for i in ledger if str(i.cand.id) in cited_ids]
-    follow = await suggest_followups(session, case_id, question=plan.standalone or question, used=used or top, role=role, scope=scope, preferred=None)
+    follow = await suggest_followups(session, case_id, question=plan.standalone or question, used=used or top, role=role, scope=scope, preferred=None,
+                                     document_id=document_id)
     trace.append("follow_ups")
     response = {
         "found_in_records": True,

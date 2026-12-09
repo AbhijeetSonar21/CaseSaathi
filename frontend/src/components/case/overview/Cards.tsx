@@ -283,3 +283,42 @@ export function TeamCard({ members, canManage, onOpen }: { members: CaseParticip
     </Card>
   );
 }
+
+/* -------------------------------------------------------------------------- */
+/* Where it stands (the confirmed summary, quietly)                           */
+/* -------------------------------------------------------------------------- */
+
+export function StatusSummary({ confirmed, draft, onOpenBrief, className }: { confirmed: BriefInfo | null; draft: BriefInfo | null; onOpenBrief: () => void; className?: string }) {
+  const { caseId, readIn, setReadIn } = useCase();
+  const brief = confirmed;
+  const reading = readIn !== "original" && readIn !== "en";
+  const tr = useEntityTranslation<{ summary?: string }>(caseId, "consultation_summary", brief?.id, reading && brief ? readIn : "original", "en");
+  const text = tr.isTranslated ? tr.translation?.fields?.summary ?? brief?.summary : brief?.summary;
+
+  return (
+    <div className={cn("flex h-full flex-col", className)}>
+      <p className="text-xs font-medium uppercase tracking-wide text-fg-subtle">Where it stands</p>
+      {brief ? (
+        <>
+          <p lang={tr.isTranslated ? languageTag(readIn) : "en-IN"} className="mt-1.5 line-clamp-4 whitespace-pre-line text-base leading-relaxed text-fg">
+            {text}
+          </p>
+          {tr.isTranslated && (
+            <TranslatedNote className="mt-2" sourceLanguage="en" targetLanguage={readIn} needsReview={tr.translation?.needs_review} onShowOriginal={() => setReadIn("original")} />
+          )}
+          <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-3">
+            <Button variant="ghost" size="sm" onClick={onOpenBrief} className="-ml-2">
+              Open the case brief <ArrowRight />
+            </Button>
+            <AiLabel compact />
+            <span className="text-2xs text-fg-subtle">Confirmed by an advocate{brief.confirmed_at ? ` · ${shortDate(brief.confirmed_at)}` : ""}</span>
+          </div>
+        </>
+      ) : (
+        <p className="mt-1.5 text-sm text-fg-subtle">
+          {draft ? "A consultation summary is waiting for confirmation. Once confirmed, it appears here." : "No summary yet. One is prepared after each consultation."}
+        </p>
+      )}
+    </div>
+  );
+}

@@ -41,7 +41,7 @@ from services.documents.retarget import translate_document
 from services.documents.revise import ReviseError, revise as revise_document
 from services.documents.store import DocError, Op
 from services.documents.templates import page_from_spec
-from services.permissions import is_advocate
+from services.permissions import can, denied_message
 from services.versioning import record_version
 
 MAX_IR_BYTES = 3 * 1024 * 1024
@@ -222,6 +222,11 @@ async def _user_names(session: AsyncSession, rows: list[GeneratedDocument]) -> d
     return {str(i): n for i, n in res.all()}
 
 
+def _need(user: User, capability: str) -> None:
+    if not can(user, capability):
+        raise DocError(403, denied_message(capability), "not_allowed")
+
+
 async def _full(
     session: AsyncSession, case: Case, user: User, row: GeneratedDocument, doc: Optional[Document] = None, *, with_lint: bool = True
 ) -> dict:
@@ -234,7 +239,7 @@ async def _full(
     return store.serialize_full(
         row, doc, template=tpl, lint=lint, record=record,
         translations=await _translations_of(session, row),
-        can_edit=True, can_finalize=is_advocate(user),
+        can_edit=can(user, "create_drafts"), can_finalize=can(user, "finalize_drafts"),
         names=await _user_names(session, [row]),
     )
 
@@ -370,6 +375,7 @@ async def generate_legal_document_draft(
 ):
     """Draft a court document from this case's verified facts, parties, court, hearings and confirmed summary."""
     case = await verify_case_access(session, case_id, current_user)
+    _need(current_user, "create_drafts")
 
     spec = doctypes.get_spec(payload.doc_type)
     if spec is None:
@@ -481,6 +487,7 @@ async def edit_legal_document(
 ):
     """Save an edit: replace the whole IR, or apply operations. 409 when `base_version` is stale."""
     case = await verify_case_access(session, case_id, current_user)
+    _need(current_user, "create_drafts")
     row = await store.load_row(session, case_id, doc_id, lock=True)
     store.ensure_editable(row)
     store.check_base_version(row, payload.base_version)
@@ -558,6 +565,7 @@ async def revise_legal_document(
     """Suggest a rewrite of a selection or of whole paragraphs. Nothing is saved: show it against the
     original; Accept sends `apply` back through PATCH (ops, source selection_edit)."""
     case = await verify_case_access(session, case_id, current_user)
+    _need(current_user, "create_drafts")
     row = await store.load_row(session, case_id, doc_id)
     store.ensure_editable(row)
     if payload.base_version is not None:
@@ -588,6 +596,7 @@ async def translate_legal_document(
 ):
     """A translated copy (a new draft linked to this one). The original is untouched."""
     case = await verify_case_access(session, case_id, current_user)
+    _need(current_user, "create_drafts")
     row = await store.load_row(session, case_id, doc_id)
     target = _doc_lang(payload.target_language, default="")
     if not target:
@@ -650,8 +659,7 @@ async def finalize_legal_document(
     """Mark the draft final. Needs an advocate. Blocked by open placeholders, blanks and empty paragraphs;
     every other finding must be acknowledged (acknowledge ids, or acknowledge_all)."""
     case = await verify_case_access(session, case_id, current_user)
-    if not is_advocate(current_user):
-        raise DocError(403, "Only an advocate can finalise a draft. Ask an advocate on the case team.", "advocate_only")
+    _need(current_user, "finalize_drafts")
     row = await store.load_row(session, case_id, doc_id, lock=True)
     if row.status == "finalized":
         return await _full(session, case, current_user, row)
@@ -693,8 +701,7 @@ async def reopen_legal_document(
 ):
     """Make a finalised document editable again (a new version is written)."""
     case = await verify_case_access(session, case_id, current_user)
-    if not is_advocate(current_user):
-        raise DocError(403, "Only an advocate can reopen a finalised draft.", "advocate_only")
+    _need(current_user, "finalize_drafts")
     row = await store.load_row(session, case_id, doc_id, lock=True)
     if row.status != "finalized":
         return await _full(session, case, current_user, row)
@@ -771,6 +778,7 @@ async def restore_legal_document(
 ):
     """Bring an earlier version back as a NEW version (history is never rewritten). Restored drafts are drafts."""
     case = await verify_case_access(session, case_id, current_user)
+    _need(current_user, "create_drafts")
     row = await store.load_row(session, case_id, doc_id, lock=True)
     if payload.base_version is not None:
         store.check_base_version(row, payload.base_version)
@@ -910,6 +918,7 @@ async def export_case_legal_document(
 ):
     """Download as Word (docx), PDF, plain text or HTML. Word and PDF come from the same rendering."""
     await verify_case_access(session, case_id, current_user)
+    _need(current_user, "export_drafts")
     row = await store.load_row(session, case_id, doc_id)
     return await _export(session, request, current_user, row, format)
 
@@ -928,6 +937,7 @@ async def export_legal_document(
     """Legacy export route: PDF (default), Word, plain text or HTML."""
     row = await store.load_row_any_case(session, doc_id)
     await verify_case_access(session, row.case_id, current_user)
+    _need(current_user, "export_drafts")
     return await _export(session, request, current_user, row, format)
 
 
@@ -942,6 +952,8 @@ async def update_legal_document_draft(
     """Legacy: edit title/plain text, or mark final. The new editor uses PATCH /api/cases/{case_id}/legal-docs/{doc_id}."""
     row = await store.load_row_any_case(session, doc_id, lock=True)
     case = await verify_case_access(session, row.case_id, current_user)
+    if payload.title is not None or payload.content is not None:
+        _need(current_user, "create_drafts")
     if payload.base_version is not None:
         store.check_base_version(row, payload.base_version)
 
@@ -952,8 +964,7 @@ async def update_legal_document_draft(
     audit_action = "legal_doc_updated"
 
     if payload.status == "draft" and row.status == "finalized":
-        if not is_advocate(current_user):
-            raise DocError(403, "Only an advocate can reopen a finalised draft.", "advocate_only")
+        _need(current_user, "finalize_drafts")
         row.status = "draft"
         row.finalized_by = None
         row.finalized_at = None
@@ -977,8 +988,7 @@ async def update_legal_document_draft(
                 meta={k: v for k, v in doc.meta.items() if k not in ("legacy", "from_text")},
             )
     if payload.status == "finalized" and row.status != "finalized":
-        if not is_advocate(current_user):
-            raise DocError(403, "Only an advocate can finalise a draft. Ask an advocate on the case team.", "advocate_only")
+        _need(current_user, "finalize_drafts")
         record = await _record_for(session, case, current_user, row)
         review, unacked = await _gate_finalize(doc, record, row.doc_type, acknowledge=[], acknowledge_all=True, require_ack=False)
         row.status = "finalized"
@@ -1007,6 +1017,7 @@ async def update_legal_document_draft(
 
 async def _delete(session: AsyncSession, request: Request, user: User, row: GeneratedDocument) -> dict:
     await verify_case_access(session, row.case_id, user)
+    _need(user, "create_drafts")
     case_id, doc_type, doc_id = row.case_id, row.doc_type, row.id
     await log_event(
         session, user_id=user.id, action="legal_doc_deleted", case_id=case_id, request=request,

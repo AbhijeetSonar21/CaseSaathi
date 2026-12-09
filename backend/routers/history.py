@@ -55,7 +55,7 @@ from services.audit_trail import (
     log_event,
     log_view_once,
 )
-from services.permissions import is_advocate, role_value
+from services.permissions import can, role_value
 from services.versioning import (
     ENTITY_LABELS,
     ENTITY_TYPES,
@@ -137,7 +137,7 @@ async def _previous_map(
 def _can_restore_type(user: User, entity_type: str) -> bool:
     if entity_type not in RESTORERS:
         return False
-    if is_advocate(user):
+    if can(user, "restore_history"):
         return True
     return entity_type in {"fact", "task", "transcript_segment", "consultation_summary"}
 
@@ -539,8 +539,8 @@ async def _restore_summary(session, case, entity_id, target, user, note) -> Rest
 async def _restore_snapshot(session, case, entity_id, target, user, note) -> RestoreOutcome:
     from routers.consultations import _serialize_brief_summary
 
-    if not is_advocate(user):
-        raise HTTPException(status_code=403, detail="Only an advocate can restore the case snapshot.")
+    if not can(user, "confirm_summaries"):
+        raise HTTPException(status_code=403, detail="Your role can't restore the case snapshot. Ask an advocate.")
     brief = await _load_brief(session, case, entity_id)
     data = target.data or {}
     if not data or not isinstance(data, dict):

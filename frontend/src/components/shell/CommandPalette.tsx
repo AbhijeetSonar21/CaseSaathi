@@ -3,18 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import {
-  Briefcase,
-  CornerDownLeft,
-  FileText,
-  History,
-  ListChecks,
-  Loader2,
-  Mic,
-  Plus,
-  ScrollText,
-  Sparkles,
-} from "lucide-react";
+import { Briefcase, CornerDownLeft, FileText, History, ListChecks, Loader2, Mic, Plus, ScrollText, Sparkles, CalendarCheck } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import type { CaseSummary } from "@/lib/types";
 import { useRecentCases } from "@/lib/recent";
@@ -32,6 +21,7 @@ import {
 } from "@/components/ui";
 import { DictateButton } from "@/components/voice";
 import { useShell } from "./ShellContext";
+import { CaseCommandGroup } from "@/components/case/CaseCommands";
 
 const EXAMPLES = [
   "Remind me to collect the 7/12 extract for the Patil case by Friday",
@@ -143,7 +133,7 @@ export function CommandPalette() {
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-navy-950/45 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
         <DialogPrimitive.Content
           className={cn(
-            "fixed left-1/2 top-[12vh] z-50 w-[calc(100vw-2rem)] max-w-[640px] -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-surface shadow-xl outline-none",
+            "fixed left-1/2 top-[12vh] z-50 w-[calc(100vw-2rem)] max-w-[640px] -translate-x-1/2 overflow-hidden rounded-2xl border border-border/60 bg-surface shadow-xl outline-none",
             "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.98]",
           )}
           aria-describedby={undefined}
@@ -190,6 +180,8 @@ export function CommandPalette() {
             <CommandList>
               <CommandEmpty>{loading ? "Loading cases…" : trimmed ? "No matching cases." : "Nothing here yet."}</CommandEmpty>
 
+              <CaseCommandGroup query={trimmed} onDone={() => setPaletteOpen(false)} />
+
               {trimmed && looksLikeCommand && commandGroup}
 
               {!trimmed && recent.length > 0 && (
@@ -230,6 +222,12 @@ export function CommandPalette() {
 
               <CommandSeparator />
               <CommandGroup heading="Actions">
+                <CommandItem value="today home what is waiting hearings this week" onSelect={() => go("/")}>
+                  <CalendarCheck /> Today
+                </CommandItem>
+                <CommandItem value="all matters cases list" onSelect={() => go("/?view=all")}>
+                  <Briefcase /> All matters
+                </CommandItem>
                 <CommandItem value="new case create matter" onSelect={() => go("/?new=1")}>
                   <Plus /> New case
                 </CommandItem>

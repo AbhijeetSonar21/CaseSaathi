@@ -204,7 +204,7 @@ export default function HearingsSection() {
                       hearing={h}
                       caseId={caseId}
                       canChange={canChange}
-                      canDelete={can.lifecycle}
+                      canDelete={can.deleteHearings}
                       canRestore={can.lifecycle}
                       highlighted={highlighted === `hearing-${h.id}`}
                       expandedByLink={hearingParam === h.id}
@@ -230,7 +230,7 @@ export default function HearingsSection() {
                       hearing={h}
                       caseId={caseId}
                       canChange={canChange}
-                      canDelete={can.lifecycle}
+                      canDelete={can.deleteHearings}
                       canRestore={can.lifecycle}
                       highlighted={highlighted === `hearing-${h.id}`}
                       expandedByLink={hearingParam === h.id}
@@ -262,7 +262,7 @@ export default function HearingsSection() {
         onSaved={onSaved}
         onDelete={(h) => void remove(h)}
         onRestored={() => void afterChange()}
-        canDelete={can.lifecycle}
+        canDelete={can.deleteHearings}
       />
       <PostHearingSheet open={postOpen} onOpenChange={setPostOpen} defaultDate={postDate} />
     </div>

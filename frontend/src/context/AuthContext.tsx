@@ -28,6 +28,8 @@ interface AuthContextValue {
   /** Re-read the signed-in profile and workspace status (e.g. after switching where the assistant runs). */
   refreshUser: () => Promise<void>;
   updateProfile: (patch: Partial<Pick<UserProfile, "full_name" | "phone" | "preferred_language">> & { reading_language?: string }) => Promise<void>;
+  /** Whether this person's role may do something right now (see Team & roles). The server enforces it too. */
+  can: (capability: string) => boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -53,6 +55,7 @@ function toProfile(me: Partial<UserProfile> & Record<string, unknown>): UserProf
     ...(typeof me.demo_mode === "boolean" ? { demo_mode: me.demo_mode } : {}),
     ...(typeof me.on_device === "boolean" ? { on_device: me.on_device } : {}),
     ...(typeof me.on_device_backup === "boolean" ? { on_device_backup: me.on_device_backup } : {}),
+    ...(Array.isArray(me.capabilities) ? { capabilities: (me.capabilities as unknown[]).map(String) } : {}),
   } as UserProfile;
 }
 
@@ -193,6 +196,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser((prev) => (me && me.id ? toProfile(me) : prev ? ({ ...prev, ...patch } as UserProfile) : prev));
   };
 
+  const can = useCallback(
+    (capability: string) => {
+      const held = user?.capabilities;
+      return held ? held.includes(capability) : true; // an older backend sends none: leave actions on, the server decides
+    },
+    [user?.capabilities],
+  );
+
+  // What a role may do can change while someone is signed in: read it again when they come back to the tab.
+  useEffect(() => {
+    if (!user) return;
+    let last = Date.now();
+    const onFocus = () => {
+      if (Date.now() - last < 30_000) return;
+      last = Date.now();
+      void refreshUser();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [user?.id, refreshUser]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <AuthContext.Provider
       value={{
@@ -208,6 +232,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         refreshStatus,
         refreshUser,
         updateProfile,
+        can,
       }}
     >
       {children}

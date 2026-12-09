@@ -86,6 +86,22 @@ script) is measured with `docker compose exec -T -e AI_MODE=local backend python
 
 ## What you can do
 
+**Today.** The home page is shaped by role. A senior advocate sees the week's hearings, what is waiting for their
+approval (drafts, client updates, summaries, facts to verify) and what the team did. A junior sees their tasks,
+handovers to read and hearings to attend. A paralegal sees documents to collect, filings and tasks. "All matters" is
+one click away.
+
+**Case map.** An interactive map of the whole matter, with the case in the centre and these groups around it: people,
+issues and reliefs, facts, evidence and documents, events and hearings, tasks, and risks and gaps. Hover over a
+record to light up what it connects to; filter by group or search. Click a record to read it, open it where it
+lives, or ask about it. "Organise issues" names the key issues and links facts to them.
+
+**Insights.** Reading between the lines of a matter: contradictions between the client's account and the documents,
+gaps, date and amount mismatches, points the other side may raise, and questions for the client. Each item cites
+the case's own records. Next steps are tied to dates. **From your other matters** shows the advocate's similar
+cases (same issues, statutes, court, judge or opposite party), what happened in them and what may carry over.
+**Research on the web** (cloud only, on request) finds reported judgments and public sources, with links.
+
 **Cases.** A case list with active, closed and trash views; create a case by typing or by speaking ("new land dispute
 for Sunita Joshi in Nashik district court, next hearing 18 January"), and the form is filled for you to check.
 Close, reopen, move to trash, restore, or erase permanently (typed confirmation).
@@ -110,7 +126,13 @@ shown, blanks are flagged, and the final draft exports to Word and PDF.
 
 **Ask about this case.** One assistant per case, in any supported language, by typing or speaking. Answers come only
 from this case's records, each with numbered sources that open the exact transcript line, fact, document page or
-record. When the records do not answer the question it says so instead of guessing.
+record. When the records do not answer the question it says so instead of guessing. The assistant opens from
+anywhere (⌘J); you can widen it or switch to full screen (⌘⇧E). A scope chip narrows a question to the whole case,
+one document ("Ask about this document" in Documents) or the handover notes.
+
+**Change by instruction.** Besides selection editing, every long text has **Change this…**: type or say what to
+change ("shorter and more formal", "add that the next hearing is on 22 December"). The result is shown against the
+original, with Accept, Retry and Discard.
 
 **Selection editing.** In every long text (summary, drafts, handover instructions, client updates), select text to
 rephrase, make it formal, shorter or longer, fix grammar, translate, or give your own instruction by typing or
@@ -126,6 +148,11 @@ Kannada, Malayalam, Gujarati, Bengali, Punjabi, Odia) and 12 more for translatio
 
 **Voice everywhere.** A microphone on every text field, a global **Speak** button for commands ("add a task to file
 the reply by Friday", "open the Reddy case", "what is the next hearing in Patil?"), and a command palette (⌘K).
+
+**Team & roles.** A senior advocate decides what each role may do: 27 permissions across cases, the case file, court,
+team and client, and the workspace. Examples are verifying facts, finalising drafts, approving client updates and
+managing court formats. The defaults match the standard practice; every change is recorded in the audit trail; the
+server enforces it; and screens show an action as unavailable rather than failing.
 
 **History and accountability.** Every record keeps its versions: who changed what, when, how (typed, spoken, by
 selection edit or prepared by CaseSaathi) and why. Earlier versions can be compared and, for most records, restored. Each case has an

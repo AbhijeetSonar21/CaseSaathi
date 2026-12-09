@@ -953,3 +953,36 @@ class AppSetting(Base):
     value: Mapped[str] = mapped_column(String(200), nullable=False)
     updated_by: Mapped[Optional[uuid.UUID]] = mapped_column(PgUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class RolePermission(Base):
+    """One saved change to what a role may do, set in Team & roles. Only choices that differ from the built-in
+    defaults are stored, so an empty table means "everyone has the standard access"."""
+
+    __tablename__ = "role_permissions"
+
+    role: Mapped[str] = mapped_column(String(30), primary_key=True)
+    capability: Mapped[str] = mapped_column(String(64), primary_key=True)
+    allowed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    updated_by: Mapped[Optional[uuid.UUID]] = mapped_column(PgUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class CaseInsight(Base):
+    """Cached insights for one case: the prepared analysis (kind "analysis") and web research results (kind "research",
+    one row per question). Derived data: safe to delete, rebuilt on request. `fingerprint` is a hash of the records the
+    analysis was built from, so a later change shows as "the case has changed since this was prepared"."""
+
+    __tablename__ = "case_insights"
+    __table_args__ = (Index("ux_case_insights_key", "case_id", "kind", "key", unique=True),)
+
+    id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    case_id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), ForeignKey("cases.id", ondelete="CASCADE"), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # analysis | research
+    key: Mapped[str] = mapped_column(String(64), nullable=False, default="default")  # "default", or a hash of the research question
+    payload: Mapped[dict] = mapped_column(JSON, nullable=False)
+    fingerprint: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    mode: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)  # demo | local | cloud
+    created_by: Mapped[Optional[uuid.UUID]] = mapped_column(PgUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

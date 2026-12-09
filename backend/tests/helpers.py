@@ -8,7 +8,7 @@ import time
 import unicodedata
 import uuid
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Iterable, Optional
 
 NOT_FOUND = "Not found in the records. Confirm with the client."
@@ -57,9 +57,12 @@ def expand_requirement(req: Any, ctx: dict[str, Any]) -> list[str]:
     alts = [req] if isinstance(req, str) else list(req)
     out: list[str] = []
     for a in alts:
+        m = re.fullmatch(r"\{today([+-]\d+)?\}", a) if isinstance(a, str) else None
         if a == "{next_hearing}":
             nh = ctx.get("next_hearing")
             out.extend(date_variants(nh) if nh else [])
+        elif m:  # sample tasks are seeded relative to the day the database was created ("due in a week"): {today+7}
+            out.extend(date_variants(date.today() + timedelta(days=int(m.group(1) or 0))))
         else:
             out.append(a)
     return [norm(a) for a in out]

@@ -2,12 +2,12 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
-import { ClipboardCheck } from "lucide-react";
+import { ChevronDown, ClipboardCheck } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useApi } from "@/lib/data";
-import { formatDate, pluralize } from "@/lib/utils";
+import { cn, formatDate, pluralize } from "@/lib/utils";
 import { useCase } from "@/components/case/CaseContext";
-import { Sheet, SheetBody, SheetContent, SheetHeader } from "@/components/ui";
+import { Card, Sheet, SheetBody, SheetContent, SheetHeader } from "@/components/ui";
 import { ClosedNotice, useCanChange } from "@/components/case/facts/common";
 import type { HearingRow, TaskRow } from "@/components/case/facts/types";
 import { isOverdueUpdate, splitHearings } from "@/components/case/hearings/hearingUtils";
@@ -19,7 +19,8 @@ import type { ClientUpdateRecord } from "@/components/case/client-updates/model"
 import type { HandoverRecord } from "@/components/case/handover/model";
 import { AskCase } from "@/components/case/overview/AskCase";
 import { Attention, type AttentionItem } from "@/components/case/overview/Attention";
-import { ActivityCard, MissingDocsCard, QuestionsCard, SummaryCard, TasksCard, TeamCard, type ActivityRow } from "@/components/case/overview/Cards";
+import { ActivityCard, MissingDocsCard, QuestionsCard, StatusSummary, TasksCard, TeamCard, type ActivityRow } from "@/components/case/overview/Cards";
+import { QuickActions } from "@/components/case/overview/QuickActions";
 import { NextHearingCard } from "@/components/case/overview/NextHearingCard";
 
 const CaseTeamSheet = dynamic(() => import("../CaseTeamSheet"), { ssr: false });
@@ -41,6 +42,7 @@ export default function OverviewSection() {
   const [recordDate, setRecordDate] = React.useState<string | null>(null);
   const [gateOpen, setGateOpen] = React.useState(false);
   const [teamOpen, setTeamOpen] = React.useState(false);
+  const [more, setMore] = React.useState(false);
 
   const briefs = React.useMemo(() => sortBriefs(data?.briefs), [data?.briefs]);
   const confirmed = briefs.find(isConfirmed) ?? null;
@@ -99,7 +101,7 @@ export default function OverviewSection() {
       key: "facts",
       tone: "warning",
       icon: "facts",
-      title: `${pluralize(stats!.unverified_facts_count, "fact")} ${stats!.unverified_facts_count === 1 ? "is" : "are"} waiting to be verified`,
+      title: `${pluralize(stats!.unverified_facts_count, "fact")} ${stats!.unverified_facts_count === 1 ? "is" : "are"} waiting ${can.verify ? "to be verified" : "for an advocate to verify"}`,
       onOpen: () => setSection("facts"),
     });
   }
@@ -143,54 +145,63 @@ export default function OverviewSection() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <ClosedNotice />
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
-        <div className="xl:col-span-3 [&>*]:h-full">
-          <NextHearingCard
-            date={nextDate}
-            hearing={nextHearing}
-            court={data?.court}
-            judge={data?.judge}
-            canRecord={canChange}
-            onOpen={() => setSection("hearings")}
-            onRecord={() => openRecord(null)}
-          />
-        </div>
-        <div className="xl:col-span-2 [&>*]:h-full">
-          <AskCase />
-        </div>
-      </div>
+      <AskCase />
+
+      {/* Where it stands and the next court date: one card, one glance. */}
+      <Card className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))] gap-x-10 gap-y-6 p-5">
+        <NextHearingCard
+          date={nextDate}
+          hearing={nextHearing}
+          court={data?.court}
+          judge={data?.judge}
+          canRecord={canChange}
+          onOpen={() => setSection("hearings")}
+          onRecord={() => openRecord(null)}
+        />
+        <StatusSummary confirmed={confirmed} draft={draft} onOpenBrief={() => setSection("brief")} />
+      </Card>
 
       <Attention items={attention} loading={isLoading && !data} />
 
-      <div className={TWO_UP}>
-        <SummaryCard
-          confirmed={confirmed}
-          draft={draft}
-          onReviewDraft={() => setGateOpen(true)}
-          onOpenBrief={() => setSection("brief")}
-          onDraft={() => setSection("drafting")}
-        />
-        <TasksCard
-          pending={data?.pending_tasks ?? []}
-          overdue={data?.overdue_tasks ?? []}
-          openCount={stats?.pending_tasks_count ?? 0}
-          overdueCount={stats?.overdue_tasks_count ?? 0}
-          onOpenTask={(t) => setSection("tasks", { task: t.id })}
-          onOpenAll={() => setSection("tasks")}
-        />
-      </div>
+      <QuickActions canChange={canChange} />
 
-      <div className={TWO_UP}>
-        <MissingDocsCard items={data?.missing_documents ?? []} canUpload={canChange} onUpload={() => setSection("documents")} />
-        <QuestionsCard items={data?.follow_up_questions ?? []} />
-      </div>
-
-      <div className={TWO_UP}>
-        <ActivityCard items={activity?.items ?? []} loading={activityLoading} onOpen={() => setSection("activity")} />
-        <TeamCard members={data?.participants ?? []} canManage={can.manageTeam} onOpen={() => setTeamOpen(true)} />
+      {/* Everything else about the case, one click away. */}
+      <div>
+        <button
+          type="button"
+          onClick={() => setMore((v) => !v)}
+          aria-expanded={more}
+          className="inline-flex items-center gap-1.5 rounded-md px-1 py-1 text-sm font-medium text-fg-muted transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ChevronDown className={cn("size-4 transition-transform", more && "rotate-180")} aria-hidden />
+          {more ? "Show less" : "More about this case"}
+          {!more && <span className="text-xs font-normal text-fg-subtle">Tasks, missing documents, open questions, activity and team</span>}
+        </button>
+        {more && (
+          <div className="mt-3 space-y-4 animate-in fade-in-0 slide-in-from-top-1 duration-200">
+            <div className={TWO_UP}>
+              <TasksCard
+                pending={data?.pending_tasks ?? []}
+                overdue={data?.overdue_tasks ?? []}
+                openCount={stats?.pending_tasks_count ?? 0}
+                overdueCount={stats?.overdue_tasks_count ?? 0}
+                onOpenTask={(t) => setSection("tasks", { task: t.id })}
+                onOpenAll={() => setSection("tasks")}
+              />
+              <MissingDocsCard items={data?.missing_documents ?? []} canUpload={canChange} onUpload={() => setSection("documents")} />
+            </div>
+            <div className={TWO_UP}>
+              <QuestionsCard items={data?.follow_up_questions ?? []} />
+              <ActivityCard items={activity?.items ?? []} loading={activityLoading} onOpen={() => setSection("activity")} />
+            </div>
+            <div className={TWO_UP}>
+              <TeamCard members={data?.participants ?? []} canManage={can.manageTeam} onOpen={() => setTeamOpen(true)} />
+            </div>
+          </div>
+        )}
       </div>
 
       <PostHearingSheet open={recordOpen} onOpenChange={setRecordOpen} defaultDate={recordDate} />

@@ -20,9 +20,9 @@
 @layer base {
   :root {
     /* 60%: neutrals (off-white canvas, cool-gray surfaces) */
-    --canvas: 244 245 247; /* #F4F5F7 app background */
-    --surface: 252 252 251; /* #FCFCFB cards and panels (warm off-white, not pure white) */
-    --surface-muted: 248 250 252; /* #F8FAFC table headers, subtle fills */
+    --canvas: 248 250 252; /* #F8FAFC app background */
+    --surface: 253 253 254; /* #FDFDFE cards and panels (off-white, never pure white) */
+    --surface-muted: 246 248 251; /* #F6F8FB table headers, hover fills */
     --surface-sunken: 241 245 249; /* #F1F5F9 wells, inputs at rest on cards */
     --border: 226 232 240; /* #E2E8F0 */
     --border-strong: 203 213 225; /* #CBD5E1 */
@@ -34,7 +34,7 @@
 
     /* 30%: structure (deep navy / slate) */
     --navy: 15 23 42; /* #0F172A sidebar */
-    --navy-950: 8 13 26;
+    --navy-950: 10 16 32;
     --navy-800: 30 41 59; /* #1E293B */
     --navy-700: 51 65 85; /* #334155 */
     --navy-600: 71 85 105;
@@ -179,6 +179,17 @@
   /* Tabular numbers for dates, amounts, timestamps */
   .tnum {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* People who prefer less motion get none of the small transitions. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

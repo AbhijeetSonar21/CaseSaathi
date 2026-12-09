@@ -44,6 +44,7 @@ ACCESS_ACTIONS = {
 
 ACTION_LABELS = {
     "processing_changed": "Processing location changed",
+    "roles_changed": "Roles & permissions changed",
     "user_login": "Signed in",
     "login_failed": "Failed sign-in",
     "user_registered": "Account created",
@@ -193,6 +194,7 @@ AUDIT_ACTION_KIND = {
     "permission_changed": "edited",
     "team_member_created": "created",
     "profile_updated": "edited",
+    "roles_changed": "edited",
 }
 
 
@@ -452,6 +454,16 @@ def describe_audit(
         return f"{who} opened the audit trail{on_case}"
     if action == "audit_exported":
         return f"{who} exported the audit trail{on_case}"
+    if action == "roles_changed":
+        if d.get("reset"):
+            return f"{who} reset roles and permissions to the standard access"
+        bits = []
+        for ch in (d.get("changes") or [])[:3]:
+            verb = "can now" if ch.get("allowed") else "can no longer"
+            bits.append(f"{str(ch.get('role_label') or 'A role').lower()}s {verb} {str(ch.get('capability_label') or 'do this').lower()}")
+        more = max(0, len(d.get("changes") or []) - 3)
+        text = "; ".join(bits) or "what each role can do"
+        return f"{who} changed roles and permissions: {text}" + (f" (and {more} more)" if more else "")
     if action in {"template_uploaded", "template_updated", "template_deleted"}:
         name = str(d.get("name") or "").strip()
         quoted = f" “{name}”" if name else ""

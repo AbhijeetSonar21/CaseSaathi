@@ -17,12 +17,15 @@ questions skip the call. If the call fails the deterministic plan is used and th
 from __future__ import annotations
 
 import logging
+import os
 import re
+from collections import OrderedDict
 from dataclasses import dataclass, field, replace
 from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from config import settings
 from providers import local_ai
 from services import ai_gateway as gateway
 from services import query_lexicon as lex
@@ -40,6 +43,51 @@ _LEADING_VERBS = {
 _ACRONYM_OK = {"fir", "bns", "bnss", "crpc", "ipc", "cpc", "pan", "gst", "rcs", "os"}
 _TOPIC_DROP = {"next", "last", "previous", "earlier", "latest", "first", "second", "third", "other", "same"}
 _TEMPORAL_REF = re.compile(r"\b(previous|earlier|last|that|the same|other|first|second|third)\b", re.I)
+
+
+# ───────────────────────── cleaning what was typed, pasted or dictated ─────────────────────────
+
+MAX_QUESTION_CHARS = 700          # what the search and the answer writer are given
+_CONTROL = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060\ufeff]")
+# sounds a speaker makes while thinking, and words used to address the advocate's assistant: they carry no question
+_FILLER_WORD = re.compile(r"(?<![\w'])(?:u+m+|u+h+|e+r+m*|a+h+|h+m+|m+h*m+|uh-huh|huh)(?![\w'])[,.…]*|(?<=,)\s*(?:you know|i mean)\s*(?=,)", re.I)
+_FILLER_NATIVE = re.compile(r"(?<![\w\u0900-\u0DFF])(?:उम्म+|अम्म+|हम्म+|उँ+|ఉమ్+|అమ్మ్+|ஹம்+|ம்ம்+)(?![\w\u0900-\u0DFF])[,.…]*")
+_VOCATIVE = re.compile(r"(?:(?<=^)|(?<=[,.;!?]\s)|(?<=\s))(?:sir|madam|ma'am|maam|saab|sahab|sahib|boss|सर|मैडम|సార్|சார்)(?=\s*(?:[,.;!?]|$)|\s+(?-i:[a-z\u0900-\u0DFF]))[,]?", re.I)
+_LEAD_DISCOURSE = re.compile(r"^(?:(?:okay|ok|so|well|alright|right|hello|hi|hey|actually|basically|then|and|but|like)\b[,\s]*)+", re.I)
+
+
+def strip_control(text: str) -> str:
+    """Control, escape and zero-width characters removed, whitespace collapsed (a NUL byte would break the database insert)."""
+    return re.sub(r"\s+", " ", _CONTROL.sub(" ", text or "")).strip()
+
+
+def clean_question(text: str, max_chars: int = MAX_QUESTION_CHARS) -> str:
+    """The question as typed, pasted or dictated, cleaned for searching: control and zero-width characters gone, spoken fillers
+    ("umm", "sir"), stutters ("the, the rent") and trailing dots removed. Long pasted text keeps its question sentences: a
+    paragraph pasted before "what is the rent?" is context, not the question."""
+    t = strip_control(text)
+    if len(t) > max_chars:
+        sentences = [x.strip() for x in re.split(r"(?<=[.!?।])\s+", t) if x.strip()]
+        asked = [x for x in sentences if x.rstrip().endswith("?")]
+        pick = asked[-2:] if asked else sentences[-2:]
+        t = " ".join(pick)
+        if "question:" in t.lower():
+            t = re.split(r"question:\s*", t, flags=re.I)[-1]
+        if len(t) > max_chars:  # one enormous sentence: its start and its end
+            t = t[: max_chars // 2] + " " + t[-max_chars // 2 :]
+    t = _FILLER_NATIVE.sub(" ", _FILLER_WORD.sub(" ", t))
+    t = re.sub(r"\s*(?:\.{2,}|…)\s*", ", ", t)
+    t = _VOCATIVE.sub(" ", t)
+    for _ in range(3):  # "the, the rent", "what is, what is the rent"
+        before = t
+        t = re.sub(r"\b((?:[^\W\d_]+[\s,]+){0,2}[^\W\d_]+)(?:[\s,]+\1\b)+", r"\1", t, flags=re.I)
+        if t == before:
+            break
+    t = re.sub(r"\s*,(?:\s*,)+", ",", t)
+    t = re.sub(r"\s+([,?.!])", r"\1", t)
+    t = _LEAD_DISCOURSE.sub("", t.strip(" ,;"))
+    t = re.sub(r"^[\s,;]+|[\s,;]+(?=[?.!]*$)", "", t)
+    return re.sub(r"\s+", " ", t).strip()
 
 
 @dataclass
@@ -213,9 +261,30 @@ def quick_plan(question: str, history: Optional[list[dict]] = None) -> QueryPlan
     )
 
 
+_NATIVE_CONJUNCTIONS = {"और", "तथा", "आणि", "व", "మరియు", "ఇంకా", "மற்றும்", "அத்துடன்"}
+
+
+def builtin_plan_is_enough(plan: QueryPlan, history: list[dict]) -> bool:
+    """A short single question in Hindi, Marathi, Telugu or Tamil whose every word the built-in lexicon knows (or is a name or a
+    number) needs no rewrite: the writer would only translate what the lexicon already translated, at about five seconds on
+    this computer. Anything the lexicon does not fully understand, any follow-up, compound question or romanised
+    question still goes to the writer."""
+    if os.environ.get("CS_QA_SKIP_REWRITE", "1") == "0" or history or plan.romanised or plan.sub_questions or plan.script not in ("devanagari", "telugu", "tamil"):
+        return False
+    q = plan.original
+    toks = lex.tokenize(q)
+    if not toks or len(toks) > 14 or q.count("?") > 1 or "," in q or "،" in q:
+        return False
+    if any(t in _NATIVE_CONJUNCTIONS for t in toks) or any(lex.is_unmapped_native(t) for t in toks):
+        return False
+    return len(lex.content_terms(plan.english)) >= 1
+
+
 def _needs_rewrite_call(plan: QueryPlan, history: list[dict]) -> bool:
     if history and _is_followup(plan.original, history):
         return True
+    if builtin_plan_is_enough(plan, history):
+        return False
     if plan.language != "en" or plan.romanised:
         return True
     return len(plan.original.split()) > 22
@@ -228,12 +297,25 @@ _SYSTEM = (
 )
 
 
+_REWRITES: "OrderedDict[tuple, QueryPlan]" = OrderedDict()   # remembered rewrites: asking the same thing again costs no second call
+_REWRITE_CACHE_SIZE = 256
+
+
+def _remember_rewrites() -> bool:
+    flag = os.environ.get("CS_QA_CACHE", "")
+    return flag == "force" or (flag != "0" and not os.environ.get("PYTEST_CURRENT_TEST"))
+
+
 async def understand(question: str, history: Optional[list[dict]] = None, **_: object) -> QueryPlan:
     """Plan for a question (with up to the last few turns of the conversation for follow-ups)."""
     history = [h for h in (history or []) if (h.get("content") or "").strip()][-6:]
     plan = quick_plan(question, history)
     if not gateway.ai_live() or not _needs_rewrite_call(plan, history):
         return plan
+    memo_key = (question.strip(), tuple((h.get("role"), (h.get("content") or "")[:300]) for h in history[-4:]), settings.ai_mode, settings.GEMINI_MODEL, settings.LOCAL_LLM_MODEL)
+    if _remember_rewrites() and memo_key in _REWRITES:
+        _REWRITES.move_to_end(memo_key)
+        return _REWRITES[memo_key]
 
     turns = "\n".join(f"{h.get('role', 'user')}: {(h.get('content') or '')[:300]}" for h in history[-4:])
     prompt = (
@@ -260,10 +342,30 @@ async def understand(question: str, history: Optional[list[dict]] = None, **_: o
     if plan.intent == "out_of_scope":
         intent = "out_of_scope"
     subs = [s for s in out.sub_questions if len(s.split()) >= 3] if len(out.sub_questions) > 1 else plan.sub_questions
-    return replace(
+    done = replace(
         plan, standalone=out.standalone.strip() or plan.standalone, english=english, variants=variants, names=names, numbers=numbers,
         intent=intent, sub_questions=subs, skipped_llm=False, used_llm=True, on_device=local_ai.is_local(res.model),
     )
+    if _remember_rewrites():
+        _REWRITES[memo_key] = done
+        while len(_REWRITES) > _REWRITE_CACHE_SIZE:
+            _REWRITES.popitem(last=False)
+    return done
+
+
+def correct_names(plan: QueryPlan, fixes: dict[str, str]) -> QueryPlan:
+    """The plan with misspelt names written the way the case's records spell them (see retrieval.name_corrections)."""
+    if not fixes:
+        return plan
+
+    def fix(text: str) -> str:
+        for bad, good in fixes.items():
+            text = re.sub(rf"(?<![\w]){re.escape(bad)}(?![\w])", good, text, flags=re.I)
+        return text
+
+    return replace(plan, original=fix(plan.original), standalone=fix(plan.standalone), english=fix(plan.english),
+                   variants=[fix(v) for v in plan.variants], sub_questions=[fix(x) for x in plan.sub_questions],
+                   names=list(dict.fromkeys(fix(n) for n in plan.names)))
 
 
 async def reformulate(plan: QueryPlan, **_: object) -> QueryPlan:

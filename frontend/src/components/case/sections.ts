@@ -7,15 +7,19 @@ import {
   Gavel,
   History,
   LayoutDashboard,
+  Lightbulb,
   ListChecks,
   MessageSquareText,
   Mic,
   UserRoundCheck,
+  Waypoints,
   type LucideIcon,
 } from "lucide-react";
 
 export type SectionId =
   | "overview"
+  | "map"
+  | "insights"
   | "consultations"
   | "brief"
   | "facts"
@@ -47,6 +51,8 @@ export const SECTION_GROUPS: { id: SectionDef["group"]; label: string | null }[]
 
 export const SECTIONS: SectionDef[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard, group: "main", description: "Where the matter stands and what needs attention." },
+  { id: "map", label: "Case map", icon: Waypoints, group: "main", description: "The whole matter at a glance: people, issues, facts, papers, dates and gaps, and how they connect." },
+  { id: "insights", label: "Insights", icon: Lightbulb, group: "main", description: "What stands out in this matter, next steps, and what your other matters can teach." },
   { id: "consultations", label: "Consultations", icon: Mic, group: "file", description: "Record or dictate, then review the summary before it enters the case file." },
   { id: "brief", label: "Case brief", icon: BookOpenText, group: "file", description: "The structured brief of the matter, built from confirmed consultations." },
   { id: "facts", label: "Facts", icon: ListChecks, group: "file", description: "Every fact with its source. Verify before it is used in drafts or updates." },

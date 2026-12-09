@@ -8,7 +8,7 @@ import {
   Archive,
   ArchiveRestore,
   CalendarClock,
-  ChevronRight,
+  ChevronLeft,
   Landmark,
   Languages,
   Lock,
@@ -36,6 +36,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   EmptyState,
+  Kbd,
   Notice,
   Skeleton,
   SkeletonText,
@@ -44,6 +45,7 @@ import {
   useConfirm,
 } from "@/components/ui";
 import { invalidateCaseIndex } from "@/components/shell/CommandPalette";
+import { AssistantProvider, useAssistant } from "./assistant/AssistantContext";
 import { CaseProvider, useCase } from "./CaseContext";
 import { SectionActionsSlotProvider } from "./SectionActions";
 import { useActiveRecording } from "@/components/shell/RecordingChip";
@@ -62,6 +64,8 @@ const loading = () => (
 
 const SECTION_COMPONENTS: Record<SectionId, React.ComponentType> = {
   overview: dynamic(() => import("./sections/OverviewSection"), { loading }),
+  map: dynamic(() => import("./mindmap/MapSection"), { loading }),
+  insights: dynamic(() => import("./sections/InsightsSection"), { loading }),
   consultations: dynamic(() => import("./sections/ConsultationsSection"), { loading }),
   brief: dynamic(() => import("./sections/BriefSection"), { loading }),
   facts: dynamic(() => import("./sections/FactsSection"), { loading }),
@@ -76,6 +80,16 @@ const SECTION_COMPONENTS: Record<SectionId, React.ComponentType> = {
 };
 
 const AssistantPanel = dynamic(() => import("./assistant/AssistantPanel"), { ssr: false });
+
+/** The panel is loaded the first time it is opened and then stays mounted, so it can slide in and out. */
+function AssistantHost() {
+  const { isOpen } = useAssistant();
+  const [everOpened, setEverOpened] = React.useState(false);
+  React.useEffect(() => {
+    if (isOpen) setEverOpened(true);
+  }, [isOpen]);
+  return everOpened || isOpen ? <AssistantPanel /> : null;
+}
 const CaseDetailsSheet = dynamic(() => import("./CaseDetailsSheet"), { ssr: false });
 const CaseTeamSheet = dynamic(() => import("./CaseTeamSheet"), { ssr: false });
 
@@ -229,7 +243,7 @@ function NextHearing({ date }: { date?: string | null }) {
 function CaseHeader({ onEdit, onTeam }: { onEdit: () => void; onTeam: () => void }) {
   const router = useRouter();
   const confirm = useConfirm();
-  const { data, caseId, can, isClosed, isTrashed, refresh, openAssistant, setSection } = useCase();
+  const { data, caseId, can, isClosed, isTrashed, refresh, openAssistant, setSection, section } = useCase();
   const [busy, setBusy] = React.useState(false);
   const recording = useActiveRecording();
 
@@ -296,16 +310,16 @@ function CaseHeader({ onEdit, onTeam }: { onEdit: () => void; onTeam: () => void
 
   return (
     <header className="border-b border-border bg-surface px-4 pb-5 pt-4 lg:px-8">
-      <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-1 text-sm text-fg-subtle">
-        <Link href={isTrashed ? "/?bucket=trash" : isClosed ? "/?bucket=closed" : "/"} className="rounded hover:text-fg">
-          {isTrashed ? "Trash" : isClosed ? "Closed cases" : "Cases"}
-        </Link>
-        <ChevronRight className="size-3.5 text-fg-faint" aria-hidden />
-        <span className="truncate text-fg-muted">{data.case_number}</span>
-      </nav>
+      <Link
+        href={isTrashed ? "/?bucket=trash" : isClosed ? "/?bucket=closed" : "/"}
+        className="mb-1.5 -ml-1 inline-flex items-center gap-1 rounded px-1 text-sm text-fg-subtle transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <ChevronLeft className="size-3.5" aria-hidden />
+        {isTrashed ? "Trash" : isClosed ? "Closed cases" : "Cases"}
+      </Link>
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 lg:flex-nowrap">
+        <div className="min-w-0 flex-1 basis-[18rem]">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-semibold tracking-tight text-fg lg:text-2xl">{data.title}</h1>
             {isTrashed ? (
@@ -371,11 +385,15 @@ function CaseHeader({ onEdit, onTeam }: { onEdit: () => void; onTeam: () => void
         </div>
 
         <div className="flex items-center gap-2 lg:shrink-0">
-          <Button variant="secondary" onClick={() => openAssistant()} aria-label="Ask about this case">
-            <MessageSquareText />
-            <span className="sm:hidden">Ask</span>
-            <span className="hidden sm:inline">Ask about this case</span>
-          </Button>
+          {/* The Overview has its own, larger way in to the assistant: one entry point per screen. */}
+          {section !== "overview" && (
+            <Tooltip content="Ask about this case" shortcut="⌘J">
+              <Button variant="secondary" onClick={() => openAssistant()} aria-label="Ask about this case">
+                <MessageSquareText />
+                Ask
+              </Button>
+            </Tooltip>
+          )}
           {!isTrashed && !isClosed && recording?.caseId === caseId ? (
             <Button variant="secondary" onClick={() => setSection("consultations")} aria-label="Open the consultation being recorded">
               <span className="relative flex size-2" aria-hidden>
@@ -385,8 +403,9 @@ function CaseHeader({ onEdit, onTeam }: { onEdit: () => void; onTeam: () => void
               <span className="sm:hidden">Live</span>
               <span className="hidden sm:inline">Consultation in progress</span>
             </Button>
-          ) : !isTrashed && !isClosed && !recording ? (
-            <Button variant="primary" onClick={() => setSection("consultations", { start: "1" })} aria-label="Record consultation">
+          ) : !isTrashed && !isClosed && !recording && section !== "consultations" ? (
+            // One main action per screen: here it is the blue one on the Overview; elsewhere the section's own action is.
+            <Button variant={section === "overview" ? "primary" : "secondary"} onClick={() => setSection("consultations", { start: "1" })} aria-label="Record consultation">
               <Mic />
               <span className="sm:hidden">Record</span>
               <span className="hidden sm:inline">Record consultation</span>
@@ -452,7 +471,7 @@ function CaseHeader({ onEdit, onTeam }: { onEdit: () => void; onTeam: () => void
 /* -------------------------------------------------------------------------- */
 
 function WorkspaceBody() {
-  const { data, error, isLoading, section, caseId, assistantOpen } = useCase();
+  const { data, error, isLoading, section, caseId } = useCase();
   const [editOpen, setEditOpen] = React.useState(false);
   const [teamOpen, setTeamOpen] = React.useState(false);
   const [actionsNode, setActionsNode] = React.useState<HTMLDivElement | null>(null);
@@ -510,8 +529,8 @@ function WorkspaceBody() {
       <div className="flex min-w-0 flex-1 flex-col xl:flex-row">
         <CaseNav />
         <section className="min-w-0 flex-1 px-4 py-6 lg:px-8" aria-labelledby="section-title">
-          <div className="mx-auto max-w-[1120px]">
-            <div className="mb-5 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+          <div className={cn("mx-auto", section === "map" ? "max-w-none" : "max-w-[1120px]")}>
+            <div className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-3", section === "overview" ? "sr-only" : "mb-5")}>
               <div className="min-w-0">
                 <h2 id="section-title" className="text-lg font-semibold text-fg">
                   {def.label}
@@ -528,7 +547,7 @@ function WorkspaceBody() {
           </div>
         </section>
       </div>
-      {assistantOpen && <AssistantPanel />}
+      <AssistantHost />
       {editOpen && <CaseDetailsSheet open={editOpen} onOpenChange={setEditOpen} />}
       {teamOpen && <CaseTeamSheet open={teamOpen} onOpenChange={setTeamOpen} />}
     </>
@@ -537,10 +556,12 @@ function WorkspaceBody() {
 
 export function CaseWorkspace({ caseId }: { caseId: string }) {
   return (
-    <CaseProvider caseId={caseId}>
-      <div className="flex min-h-[calc(100vh-56px)] flex-col">
-        <WorkspaceBody />
-      </div>
-    </CaseProvider>
+    <AssistantProvider caseId={caseId}>
+      <CaseProvider caseId={caseId}>
+        <div className="flex min-h-[calc(100vh-56px)] flex-col">
+          <WorkspaceBody />
+        </div>
+      </CaseProvider>
+    </AssistantProvider>
   );
 }

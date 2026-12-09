@@ -72,7 +72,7 @@ function ListItem({ h, active, onSelect }: { h: HandoverRecord; active: boolean;
 
 export default function HandoverSection() {
   const { caseId, api, isClosed, isTrashed } = useCase();
-  const { isSenior } = useMe();
+  const { isSenior, canWrite } = useMe();
   const params = useSearchParams();
   const wanted = params.get("handover");
   const { data, error, isLoading, mutate } = useApi<HandoverRecord[]>(api.handovers);
@@ -114,7 +114,7 @@ export default function HandoverSection() {
     }
   };
 
-  const canCreate = isSenior && !isClosed && !isTrashed;
+  const canCreate = canWrite && !isClosed && !isTrashed;
 
   return (
     <div className="space-y-5">

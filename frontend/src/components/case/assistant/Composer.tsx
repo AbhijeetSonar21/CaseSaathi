@@ -25,11 +25,13 @@ export const Composer = React.forwardRef<
     placeholder?: string;
     disabled?: boolean;
     autoFocus?: boolean;
+    /** Left side of the toolbar under the text, e.g. the scope chip. */
+    toolbar?: React.ReactNode;
     className?: string;
     "aria-label"?: string;
   }
 >(function Composer(
-  { onSend, loading, onStop, placeholder = "Ask a question…", disabled, autoFocus, className, "aria-label": ariaLabel },
+  { onSend, loading, onStop, placeholder = "Ask a question…", disabled, autoFocus, toolbar, className, "aria-label": ariaLabel },
   ref,
 ) {
   const [value, setValue] = React.useState("");
@@ -80,10 +82,9 @@ export const Composer = React.forwardRef<
         className="scroll-thin block max-h-[132px] min-h-[44px] w-full resize-none rounded-xl bg-transparent px-3.5 pb-1 pt-3 text-base leading-relaxed text-fg outline-none placeholder:text-fg-faint disabled:cursor-not-allowed"
       />
       <div className="flex items-center gap-1 px-2 pb-2">
+        <div className="flex min-w-0 flex-1 items-center">{toolbar}</div>
         <DictateButton
-          variant="label"
-          size="xs"
-          label="Speak"
+          size="sm"
           contextHint="qa"
           output="spoken"
           tooltip="Speak your question in any language"
@@ -93,22 +94,14 @@ export const Composer = React.forwardRef<
             window.setTimeout(() => inner.current?.focus(), 0);
           }}
         />
-        <span className="ml-auto hidden pr-1 text-2xs text-fg-faint sm:inline">Enter to send · Shift+Enter for a new line</span>
         {loading ? (
-          <Button variant="secondary" size="xs" onClick={onStop} aria-label="Stop waiting for the answer" className="ml-auto sm:ml-0">
+          <Button variant="secondary" size="xs" onClick={onStop} aria-label="Stop waiting for the answer">
             <Square className="fill-current" />
             Stop
           </Button>
         ) : (
           <Tooltip content="Send" shortcut="↵">
-            <Button
-              variant={armed ? "primary" : "ghost"}
-              size="icon-xs"
-              onClick={send}
-              disabled={!armed}
-              aria-label="Send question"
-              className="ml-auto sm:ml-0"
-            >
+            <Button variant={armed ? "primary" : "ghost"} size="icon-sm" onClick={send} disabled={!armed} aria-label="Send question">
               <ArrowUp />
             </Button>
           </Tooltip>

@@ -39,12 +39,12 @@ from models import (
 from providers.llm import current_ist_date, get_llm_provider
 from services.access import log_audit, verify_case_access
 from services.categorizer import AI_ASSISTED_LABEL
+from services.permissions import check, require
 from services.versioning import record_version, snapshot
 
 router = APIRouter(tags=["Hearings"])
 
 EditSource = Literal["manual", "voice", "selection_edit", "ai"]
-ADVOCATE_ROLES = ("senior_advocate", "junior_advocate")
 HEARING_FIELDS = [
     "hearing_date",
     "status",
@@ -129,11 +129,6 @@ def _compose_notes(purpose: Optional[str], notes: Optional[str]) -> Optional[str
     return purpose or notes or None
 
 
-def _require_advocate(user: User, message: str) -> None:
-    if user.role.value not in ADVOCATE_ROLES:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=message)
-
-
 async def _refresh_case_next_hearing(
     session: AsyncSession,
     case: Case,
@@ -215,7 +210,7 @@ async def create_hearing(
     case_id: uuid.UUID,
     payload: CreateHearingRequest,
     request: Request,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require("manage_hearings")),
     session: AsyncSession = Depends(get_session),
 ):
     """Add a hearing by hand. Any case participant can do this (paralegals track court dates)."""
@@ -283,7 +278,7 @@ async def update_hearing(
     hearing_id: uuid.UUID,
     payload: UpdateHearingRequest,
     request: Request,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require("manage_hearings")),
     session: AsyncSession = Depends(get_session),
 ):
     """Edit a hearing (date, status, orders, directions, notes). Any case participant."""
@@ -360,7 +355,7 @@ async def delete_hearing(
     session: AsyncSession = Depends(get_session),
 ):
     """Remove a hearing entry (senior and junior advocates). The history keeps its last state."""
-    _require_advocate(current_user, "Paralegals can't delete hearings. Ask an advocate on the case team.")
+    check(current_user, "delete_hearings")
     hearing, case = await _load_hearing(session, hearing_id, current_user)
     last_state = snapshot(hearing, HEARING_FIELDS)
     removed_date = hearing.hearing_date
@@ -438,7 +433,7 @@ async def confirm_hearing_update(
     case_id: uuid.UUID,
     payload: HearingConfirmRequest,
     request: Request,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require("manage_hearings")),
     session: AsyncSession = Depends(get_session),
 ):
     """

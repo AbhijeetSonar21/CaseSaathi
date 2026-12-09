@@ -81,7 +81,7 @@ function BrandPanel() {
         <ul className="mt-9 space-y-5">
           {FEATURES.map((f) => (
             <li key={f.title} className="flex items-start gap-3.5">
-              <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.06] text-slate-200 [&_svg]:size-[18px]">{f.icon}</span>
+              <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.07] text-slate-200 [&_svg]:size-[18px]">{f.icon}</span>
               <span>
                 <span className="block text-sm font-semibold text-white">{f.title}</span>
                 <span className="mt-0.5 block text-sm leading-relaxed text-slate-400">{f.text}</span>
@@ -276,7 +276,7 @@ function LoginView() {
             </Notice>
           )}
 
-          <div className="mt-6 rounded-2xl border border-border bg-surface p-6 shadow-sm sm:p-7">
+          <div className="mt-6 rounded-2xl border border-border/70 bg-surface p-6 sm:p-7">
             <Segmented
               aria-label="Sign in or create an account"
               value={mode}
@@ -389,7 +389,7 @@ function LoginView() {
                         onClick={() => void startDemo(a.email)}
                         disabled={busy || demo === "checking"}
                         className={cn(
-                          "group flex w-full items-center gap-3.5 rounded-xl border border-border bg-surface px-4 py-3 text-left shadow-xs transition-colors",
+                          "group flex w-full items-center gap-3.5 rounded-xl border border-border/70 bg-surface px-4 py-3 text-left transition-colors",
                           "hover:border-border-strong hover:bg-surface-muted focus-visible:outline-none focus-visible:shadow-focus",
                           "disabled:cursor-not-allowed disabled:opacity-60",
                         )}

@@ -129,8 +129,14 @@ _RANGES = {
     "gujarati": (0x0A80, 0x0AFF),
     "kannada": (0x0C80, 0x0CFF),
     "malayalam": (0x0D00, 0x0D7F),
+    "gurmukhi": (0x0A00, 0x0A7F),
+    "odia": (0x0B00, 0x0B7F),
+    "urdu": (0x0600, 0x06FF),
 }
-_SCRIPT_LANG = {"devanagari": "hi", "telugu": "te", "tamil": "ta", "bengali": "bn", "gujarati": "gu", "kannada": "kn", "malayalam": "ml"}
+_SCRIPT_LANG = {"devanagari": "hi", "telugu": "te", "tamil": "ta", "bengali": "bn", "gujarati": "gu", "kannada": "kn", "malayalam": "ml",
+                "gurmukhi": "pa", "odia": "or", "urdu": "ur"}
+# the languages the built-in lexicon reads (Demo Mode); other scripts need a writer to render the question in English
+BUILTIN_SCRIPTS = {"latin", "devanagari", "telugu", "tamil"}
 
 _MR_MARKERS = {"आहे", "आहेत", "काय", "कोणती", "कोणता", "कोणत्या", "किती", "कधी", "कुठे", "झाले", "झाली", "होते", "आणि", "मध्ये", "च्या", "साठी", "पतीने", "पुढील", "मागील", "बद्दल", "सांगितले", "केली", "केले", "मला", "तुमचा", "त्यांनी", "नोटीस"}
 _HI_MARKERS = {"है", "हैं", "क्या", "कौन", "कब", "कितना", "कितनी", "कितने", "कहाँ", "था", "थी", "में", "का", "की", "के", "को", "और", "यह", "किस", "हुआ", "हुई", "हुए", "नंबर", "कैसे", "लिए"}
@@ -143,7 +149,7 @@ _ROM_MARKERS = {
 
 
 def detect_language(text: str) -> tuple[str, str, bool]:
-    """Return (language, script, romanised). language in en|hi|mr|te|ta|bn|gu|kn|ml; script is latin or a native script."""
+    """Return (language, script, romanised). language in en|hi|mr|te|ta|bn|gu|kn|ml|pa|or|ur; script is latin or a native script."""
     counts = {name: 0 for name in _RANGES}
     latin = 0
     for ch in text or "":
@@ -454,6 +460,12 @@ SYNONYMS: dict[str, list[str]] = {
 }
 
 _MORE_SYNONYMS: dict[str, list[str]] = {
+    # papers "attached" to a document are "annexed" or "enclosed" in a court record
+    "attached": ["annexed", "annexure", "enclosed", "enclosure"],
+    "attach": ["annex", "annexed", "annexure", "enclosed", "enclosure"],
+    "annexed": ["attached", "annexure", "enclosed"],
+    "annexure": ["attached", "annexed", "enclosed", "enclosure"],
+    "enclosed": ["attached", "annexed", "annexure"],
     "arrears": ["default", "not paid", "months"],
     "price": ["bought", "purchased", "worth"],
     "cost": ["bought", "purchased"],

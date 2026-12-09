@@ -28,6 +28,7 @@ from config import LOCAL_READY, settings
 from database import async_session_factory
 from models import AppSetting, AuditLog, User
 from providers import local_ai
+from services import permissions
 
 logger = logging.getLogger("casesaathi.workspace")
 router = APIRouter(prefix="/api/workspace", tags=["workspace"])
@@ -103,7 +104,7 @@ def state(user: Optional[User] = None) -> dict:
     installed = local_installed()
     return {
         "mode": current_choice(),
-        "can_change": bool(user and user.role.value == "senior_advocate"),
+        "can_change": bool(user and permissions.can(user, "change_processing")),
         "options": {
             "cloud": {"available": cloud_configured(), "note": "" if cloud_configured() else "Add the service keys to .env to use this."},
             "local": {
@@ -184,8 +185,7 @@ async def _save(choice: str, user_id: Optional[uuid.UUID], ip: Optional[str]) ->
 
 
 def _require_senior(user: User) -> None:
-    if user.role.value != "senior_advocate":
-        raise HTTPException(403, "Only a senior advocate can change where the assistant runs.")
+    permissions.check(user, "change_processing", "Only a senior advocate can change where the assistant runs." if permissions.roles_with("change_processing") == [permissions.SENIOR] else None)
 
 
 class ProcessingChoice(BaseModel):

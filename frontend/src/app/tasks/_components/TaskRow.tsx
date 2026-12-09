@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Calendar, Check, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { AiLabel } from "@/components/common/AiLabel";
 import { HistoryButton } from "@/components/history/VersionHistory";
 import { dateTone, formatDayShort, relativeDay } from "@/components/cases/caseUtils";
@@ -42,7 +42,6 @@ function DueLabel({ iso, done }: { iso?: string | null; done: boolean }) {
   const cls = tone === "overdue" ? "font-medium text-danger" : tone === "soon" ? "font-medium text-warning" : "text-fg-muted";
   return (
     <span className={cn("inline-flex items-center gap-1", cls)}>
-      <Calendar className="size-3.5" aria-hidden />
       <span className="tnum">{formatDayShort(iso)}</span>
       {!done && days !== null && days < 60 && days > -60 && <span className="font-normal text-fg-subtle">· {relativeDay(days)}</span>}
     </span>
@@ -70,13 +69,13 @@ export const TaskRow = React.memo(function TaskRow({
   return (
     <li
       className={cn(
-        "group relative flex items-start gap-3 px-4 py-3 transition-colors hover:bg-surface-muted/60 focus-within:bg-surface-muted/60",
+        "group relative flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-surface-muted/60 focus-within:bg-surface-muted/60",
         busy && "opacity-70",
       )}
     >
       <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center">
         {suggestion ? (
-          <span className="size-2 rounded-full bg-violet" aria-hidden />
+          <span className="size-2 rounded-full bg-fg-faint" aria-hidden />
         ) : (
           <label className="flex size-6 cursor-pointer items-center justify-center rounded-md">
             <Checkbox
@@ -150,6 +149,7 @@ export const TaskRow = React.memo(function TaskRow({
             </Tooltip>
           </>
         ) : (
+          <span className="opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [&:has([aria-expanded=true])]:opacity-100">
           <HistoryButton
             caseId={task.case_id}
             entityType="task"
@@ -162,6 +162,7 @@ export const TaskRow = React.memo(function TaskRow({
             subtitle={task.title}
             onRestored={onHistoryChanged}
           />
+          </span>
         )}
       </div>
     </li>

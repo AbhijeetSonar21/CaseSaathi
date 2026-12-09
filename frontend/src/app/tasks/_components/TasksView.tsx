@@ -30,10 +30,10 @@ const GROUPS: { key: GroupKey; label: string; hint?: string; tone: "violet" | "d
 ];
 
 const DOT: Record<string, string> = {
-  violet: "bg-violet",
+  violet: "bg-fg-faint",
   danger: "bg-danger",
-  warning: "bg-warning",
-  primary: "bg-primary",
+  warning: "bg-fg-faint",
+  primary: "bg-fg-faint",
   neutral: "bg-fg-faint",
 };
 
@@ -62,7 +62,7 @@ function byUrgency(a: AllTask, b: AllTask) {
 
 function RowsSkeleton({ rows = 4 }: { rows?: number }) {
   return (
-    <div className="divide-y divide-border rounded-xl border border-border bg-surface shadow-xs" aria-hidden>
+    <div className="divide-y divide-border rounded-xl border border-border/70 bg-surface" aria-hidden>
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="flex items-start gap-3 px-4 py-3">
           <Skeleton className="mt-0.5 size-4 rounded" />
@@ -321,7 +321,7 @@ export function TasksView() {
   const allDone = !loading && !failed && !nothingAtAll && !nothingShown && openCount === 0 && grouped.suggested.length === 0;
 
   const renderRows = (list: AllTask[]) => (
-    <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-xs">
+    <ul className="divide-y divide-border/50 overflow-hidden rounded-xl border border-border/70 bg-surface">
       {list.map((t) => (
         <TaskRow
           key={t.id}
@@ -425,7 +425,7 @@ export function TasksView() {
           <RowsSkeleton rows={3} />
         </div>
       ) : nothingAtAll ? (
-        <div className="rounded-xl border border-border bg-surface shadow-xs">
+        <div className="rounded-xl border border-border/70 bg-surface">
           <EmptyState
             icon={<ListChecks />}
             title="No tasks yet"
@@ -438,7 +438,7 @@ export function TasksView() {
           />
         </div>
       ) : nothingShown ? (
-        <div className="rounded-xl border border-border bg-surface shadow-xs">
+        <div className="rounded-xl border border-border/70 bg-surface">
           <EmptyState
             icon={<Search />}
             title="No tasks match these filters"
@@ -453,7 +453,7 @@ export function TasksView() {
       ) : (
         <div className="space-y-7">
           {allDone && (
-            <div className="flex items-center gap-3 rounded-xl border border-success-border bg-success-soft px-4 py-3 text-sm text-success">
+            <div className="flex items-center gap-3 rounded-xl bg-success-soft px-4 py-3 text-sm text-success">
               <CheckCircle2 className="size-5 shrink-0" aria-hidden />
               <p>
                 <span className="font-medium">You're all caught up.</span> <span className="text-success/80">Completed tasks are listed below.</span>
@@ -472,7 +472,7 @@ export function TasksView() {
                     {g.label}
                   </h2>
                   <span className="tnum text-xs text-fg-subtle">{list.length}</span>
-                  {g.key === "suggested" && <Sparkles className="size-3.5 self-center text-violet" aria-hidden />}
+                  {g.key === "suggested" && <Sparkles className="size-3.5 self-center text-fg-faint" aria-hidden />}
                   {g.hint && <span className="hidden truncate text-xs text-fg-subtle sm:inline">{g.hint}</span>}
                 </div>
                 {renderRows(list)}

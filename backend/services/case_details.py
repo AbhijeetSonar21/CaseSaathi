@@ -92,6 +92,8 @@ _PATTERNS: dict[str, list[re.Pattern]] = {
     ],
 }
 
+_QUANTITY = re.compile(r"\b(?:how much|how many|how long|amount|pay|pays|paid|payable|owe|owes|owed|salary|rent|fees?|cost|price|deposit|compensation|damages|maintenance|alimony|loan|interest)\b")
+
 # a field is asked about the case itself, not about what somebody said or did
 _ABOUT_SAYING = re.compile(r"\b(?:said|say|says|told|tell|stated|states?|mentioned|mentions?|asked|argued|argues|claimed?|alleged?)\b")
 
@@ -108,6 +110,8 @@ def _asked_in(text: str) -> set[str]:
         out.discard("next_hearing")
     if "client_language" in out:
         out.discard("client")
+    if "parties" in out and _QUANTITY.search(norm) and not re.search(r"\bwho\b|\bname\b|\bwhich\b|\bparties\b", norm):
+        out.discard("parties")  # "How much must the opposite party pay?" asks an amount; the party is only its subject
     if "case_number" in out and "parties" in out and not re.search(r"\b(?:opposing|defendant|respondent|party|parties|versus|vs)\b", norm):
         out.discard("parties")
     if _ABOUT_SAYING.search(norm) and out <= {"judge", "court"} and not re.search(r"\bwho\s+is\b|\bwhich\b|\bname\b", norm):

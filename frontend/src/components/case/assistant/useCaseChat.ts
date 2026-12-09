@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { apiFetch, errorMessage } from "@/lib/api";
+import { CASE_SCOPE, sameScope, type AssistantScope } from "./scope";
 import { normalizeAnswer, stripMarkers, type Turn } from "./types";
 
 const STORE_PREFIX = "casesaathi_assistant_v1";
@@ -38,17 +39,21 @@ function save(key: string | null, turns: Turn[]) {
 
 export interface UseCaseChatOptions {
   caseId: string;
-  /** POST endpoint that takes { question, history } and returns an answer. */
-  endpoint: string;
-  /** Remember the conversation for this browser tab (the case assistant does; handover questions don't). */
+  /** Remember the conversation for this browser tab. */
   persistFor?: string | null;
 }
 
+/** Whole-case and single-document questions go to the case endpoint; handover questions to the handover one. */
+function endpointFor(caseId: string, scope: AssistantScope) {
+  return scope.kind === "handover" ? `/api/cases/${caseId}/handovers/qa` : `/api/cases/${caseId}/qa`;
+}
+
 /**
- * One conversation about one case. Questions go to `endpoint`, answers come back with sources.
- * The last few turns are sent along so "and the previous order?" is understood.
+ * One conversation about one case. Each question carries its scope (whole case, one document, handover notes);
+ * answers come back with sources. The last few turns *of the same scope* are sent along so "and the previous
+ * order?" is understood without a document's answers leaking into a whole-case question.
  */
-export function useCaseChat({ endpoint, persistFor, caseId }: UseCaseChatOptions) {
+export function useCaseChat({ persistFor, caseId }: UseCaseChatOptions) {
   const storeKey = persistFor ? `${STORE_PREFIX}:${caseId}:${persistFor}` : null;
   const [turns, setTurns] = React.useState<Turn[]>(() => load(storeKey));
   const turnsRef = React.useRef(turns);
@@ -83,9 +88,9 @@ export function useCaseChat({ endpoint, persistFor, caseId }: UseCaseChatOptions
   }, []);
 
   const run = React.useCallback(
-    async (id: string, question: string) => {
+    async (id: string, question: string, scope: AssistantScope) => {
       const history = turnsRef.current
-        .filter((t) => t.id !== id && t.status === "done" && t.answer?.text)
+        .filter((t) => t.id !== id && t.status === "done" && t.answer?.text && sameScope(t.scope, scope))
         .slice(-3)
         .flatMap((t) => [
           { role: "user" as const, content: t.question.slice(0, 600) },
@@ -94,9 +99,13 @@ export function useCaseChat({ endpoint, persistFor, caseId }: UseCaseChatOptions
       const controller = new AbortController();
       controllers.current.set(id, controller);
       try {
-        const raw = await apiFetch<unknown>(endpoint, {
+        const raw = await apiFetch<unknown>(endpointFor(caseId, scope), {
           method: "POST",
-          body: JSON.stringify({ question, history: history.length ? history : undefined }),
+          body: JSON.stringify({
+            question,
+            history: history.length ? history : undefined,
+            document_id: scope.kind === "document" ? scope.id : undefined,
+          }),
           timeoutMs: 85_000,
           signal: controller.signal,
         });
@@ -111,17 +120,17 @@ export function useCaseChat({ endpoint, persistFor, caseId }: UseCaseChatOptions
         controllers.current.delete(id);
       }
     },
-    [endpoint, patch],
+    [caseId, patch],
   );
 
   const ask = React.useCallback(
-    (question: string) => {
+    (question: string, scope: AssistantScope = CASE_SCOPE) => {
       const q = question.trim();
       if (!q) return null;
       const id = uid();
-      const turn: Turn = { id, question: q, status: "loading", at: Date.now() };
+      const turn: Turn = { id, question: q, scope, status: "loading", at: Date.now() };
       setTurns((prev) => [...prev, turn].slice(-MAX_TURNS));
-      void run(id, q);
+      void run(id, q, scope);
       return id;
     },
     [run],
@@ -132,7 +141,7 @@ export function useCaseChat({ endpoint, persistFor, caseId }: UseCaseChatOptions
       const t = turnsRef.current.find((x) => x.id === id);
       if (!t) return;
       patch(id, { status: "loading", error: undefined, answer: undefined });
-      void run(id, t.question);
+      void run(id, t.question, t.scope ?? CASE_SCOPE);
     },
     [patch, run],
   );

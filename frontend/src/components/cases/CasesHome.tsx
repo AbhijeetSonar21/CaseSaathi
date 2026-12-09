@@ -1,15 +1,16 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, Briefcase, CheckCircle2, ChevronDown, ListChecks, Mic, Plus, Search, ShieldQuestion, Trash2, UserPlus, X } from "lucide-react";
+import { Briefcase, CheckCircle2, ChevronDown, MoreHorizontal, Mic, Plus, Search, Trash2, UserPlus, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { errorMessage } from "@/lib/api";
 import { useApi } from "@/lib/data";
 import { languageName } from "@/lib/languages";
 import { NEW_CASE_PREFILL_KEY } from "@/lib/recent";
 import type { CaseSummary } from "@/lib/types";
-import { daysFromToday, pluralize } from "@/lib/utils";
+import { cn, daysFromToday } from "@/lib/utils";
 import {
   Button,
   DropdownMenu,
@@ -23,14 +24,12 @@ import {
   PageHeader,
   Segmented,
   Select,
-  StatTile,
-  Skeleton,
   Tooltip,
 } from "@/components/ui";
 import { CasesTable, type SortKey, type SortState } from "./CasesTable";
 import { NewCaseSheet, type NewCasePrefill } from "./NewCaseSheet";
 import { TeamMemberDialog } from "./TeamMemberDialog";
-import { WeekPanel } from "./WeekPanel";
+import { TodayView, todayLine, useTodaySummary } from "./TodayView";
 import { bucketOf, teamOf, type CaseBucket } from "./caseUtils";
 import { readPrefill } from "./voiceFill";
 import { isUnconfirmedSuggestion, type AllTask } from "./types";
@@ -50,6 +49,48 @@ const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
 
 function isBucket(v: string | null): v is CaseBucket {
   return v === "active" || v === "closed" || v === "trash";
+}
+
+type HomeView = "today" | "all";
+
+/** The home page address: Today is "/", the full list is "/?view=all" (plus the Closed / Trash list). */
+function homeUrl(view: HomeView, bucket: CaseBucket = "active") {
+  if (view === "today") return "/";
+  return bucket === "active" ? "/?view=all" : `/?view=all&bucket=${bucket}`;
+}
+
+function greeting(fullName?: string | null) {
+  const hour = Number(new Date().toLocaleString("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" })) % 24;
+  const part = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const first = (fullName ?? "").replace(/^(adv\.?|advocate|dr\.?|mr\.?|ms\.?|mrs\.?)\s+/i, "").trim().split(/\s+/)[0];
+  return first ? `${part}, ${first}` : part;
+}
+
+function ViewTabs({ view, bucket, count }: { view: HomeView; bucket: CaseBucket; count: number }) {
+  const tabs: { id: HomeView; label: string; count?: number }[] = [
+    { id: "today", label: "Today" },
+    { id: "all", label: "All matters", count },
+  ];
+  return (
+    <nav aria-label="Home view" className="flex items-center gap-6 border-b border-border/70">
+      {tabs.map((t) => (
+        <Link
+          key={t.id}
+          href={homeUrl(t.id, bucket)}
+          replace
+          scroll={false}
+          aria-current={view === t.id ? "page" : undefined}
+          className={cn(
+            "-mb-px inline-flex h-10 items-center gap-1.5 border-b-2 text-sm font-medium transition-colors",
+            view === t.id ? "border-fg text-fg" : "border-transparent text-fg-subtle hover:text-fg",
+          )}
+        >
+          {t.label}
+          {t.count !== undefined && <span className="tnum text-xs font-normal text-fg-faint">{t.count}</span>}
+        </Link>
+      ))}
+    </nav>
+  );
 }
 
 function RecordConsultationMenu({ active }: { active: CaseSummary[] }) {
@@ -94,9 +135,9 @@ function RecordConsultationMenu({ active }: { active: CaseSummary[] }) {
 export function CasesHome() {
   const router = useRouter();
   const params = useSearchParams();
-  const { user } = useAuth();
-  const isSenior = user?.role === "senior_advocate";
-  const canLifecycle = user?.role === "senior_advocate" || user?.role === "junior_advocate";
+  const { user, can } = useAuth();
+  const isSenior = can("manage_team_accounts"); // adds people to the practice
+  const canLifecycle = can("edit_cases") || can("trash_cases");
 
   /* ------------------------------- data ------------------------------- */
   const casesQ = useApi<CaseSummary[]>("/api/cases?bucket=all");
@@ -136,11 +177,13 @@ export function CasesHome() {
   const urlBucket = params.get("bucket");
   const [bucket, setBucketState] = React.useState<CaseBucket>(isBucket(urlBucket) ? urlBucket : "active");
   React.useEffect(() => {
-    if (isBucket(urlBucket)) setBucketState(urlBucket);
+    setBucketState(isBucket(urlBucket) ? urlBucket : "active");
   }, [urlBucket]);
+  // Today is the default. The full list opens with ?view=all (an old ?bucket= link also opens it).
+  const view: HomeView = params.get("view") === "all" || isBucket(urlBucket) ? "all" : "today";
   const setBucket = (b: CaseBucket) => {
     setBucketState(b);
-    router.replace(b === "active" ? "/" : `/?bucket=${b}`, { scroll: false });
+    router.replace(homeUrl("all", b), { scroll: false });
   };
 
   const [q, setQ] = React.useState("");
@@ -196,8 +239,7 @@ export function CasesHome() {
       setAutoRecord(newParam === "voice");
     }
     setNewOpen(true);
-    const keep = isBucket(urlBucket) && urlBucket !== "active" ? `/?bucket=${urlBucket}` : "/";
-    router.replace(keep, { scroll: false });
+    router.replace(homeUrl(view, bucket), { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newParam]);
 
@@ -255,22 +297,8 @@ export function CasesHome() {
 
   const onSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
 
-  const kpi = React.useMemo(() => {
-    const act = buckets.active;
-    const sum = (f: (c: CaseSummary) => number) => act.reduce((n, c) => n + f(c), 0);
-    return {
-      active: act.length,
-      closed: buckets.closed.length,
-      pending: sum((c) => c.stats.pending_tasks_count),
-      pendingCases: act.filter((c) => c.stats.pending_tasks_count > 0).length,
-      overdue: sum((c) => c.stats.overdue_tasks_count),
-      overdueCases: act.filter((c) => c.stats.overdue_tasks_count > 0).length,
-      verify: sum((c) => c.stats.unverified_facts_count),
-      verifyCases: act.filter((c) => c.stats.unverified_facts_count > 0).length,
-    };
-  }, [buckets]);
-
   const showTeam = pool.some((c) => teamOf(c).length > 0);
+  const summary = useTodaySummary(user, buckets.active, tasksQ.data);
   const resetKey = `${bucket}|${q}|${court}|${language}|${status}`;
 
   /* -------------------------------- render ------------------------------- */
@@ -299,19 +327,17 @@ export function CasesHome() {
       <EmptyState icon={<Briefcase />} title="No cases yet" description="You'll see a case here once an advocate adds you to its team. You can also create one yourself." action={<Button variant="primary" onClick={() => openNew(false)}><Plus /> New case</Button>} />
     );
 
+  const todayDate = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+
   return (
     <div className="mx-auto w-full max-w-[1200px] space-y-6">
       <PageHeader
-        title="Cases"
-        description="Hearings, deadlines and open work across your matters."
+        eyebrow={view === "today" ? todayDate : undefined}
+        title={view === "today" ? greeting(user?.full_name) : "All matters"}
+        description={view === "today" ? (user ? todayLine(user.role, summary) : undefined) : "Every case you are on. Search, filter and open any of them."}
         actions={
           <>
             <RecordConsultationMenu active={buckets.active} />
-            {isSenior && (
-              <Button variant="secondary" onClick={() => setTeamOpen(true)}>
-                <UserPlus /> Add team member
-              </Button>
-            )}
             <Tooltip content="Describe a new case by voice">
               <Button variant="secondary" size="icon" onClick={() => openNew(true)} aria-label="Start a new case by voice">
                 <Mic />
@@ -320,66 +346,32 @@ export function CasesHome() {
             <Button variant="primary" onClick={() => openNew(false)}>
               <Plus /> New case
             </Button>
+            {isSenior && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" aria-label="More actions">
+                    <MoreHorizontal />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                  <DropdownMenuItem onSelect={() => setTeamOpen(true)}>
+                    <UserPlus /> Add team member
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </>
         }
       />
 
-      {/* KPIs */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {loading ? (
-          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[84px] rounded-xl" />)
-        ) : (
-          <>
-            <StatTile
-              icon={<Briefcase />}
-              label="Active cases"
-              value={kpi.active}
-              hint={kpi.closed ? `${kpi.closed} closed` : "All matters open"}
-              onClick={() => {
-                setBucket("active");
-                clearFilters();
-              }}
-            />
-            <StatTile
-              icon={<ListChecks />}
-              label="Open tasks"
-              value={kpi.pending}
-              hint={kpi.pending ? `Across ${pluralize(kpi.pendingCases, "case")}` : "Nothing waiting"}
-              onClick={() => router.push("/tasks")}
-            />
-            <StatTile
-              icon={<AlertCircle />}
-              tone={kpi.overdue ? "danger" : "neutral"}
-              label="Overdue tasks"
-              value={kpi.overdue}
-              hint={kpi.overdue ? `In ${pluralize(kpi.overdueCases, "case")}` : "All on time"}
-              onClick={() => (kpi.overdue ? setStatus("overdue") : router.push("/tasks"))}
-            />
-            <StatTile
-              icon={<ShieldQuestion />}
-              tone={kpi.verify ? "warning" : "neutral"}
-              label="Facts to verify"
-              value={kpi.verify}
-              hint={kpi.verify ? `In ${pluralize(kpi.verifyCases, "case")}` : "Everything verified"}
-              onClick={() => {
-                setBucket("active");
-                setStatus("verify");
-              }}
-            />
-          </>
-        )}
-      </div>
+      <ViewTabs view={view} bucket={view === "all" ? bucket : "active"} count={buckets.active.length} />
 
-      <WeekPanel
-        cases={all}
-        tasks={tasksQ.data}
-        tasksLoading={tasksQ.isLoading}
-        casesLoading={loading}
-        userId={user?.id}
-        defaultScope={isSenior ? "all" : "mine"}
-      />
+      {view === "today" && user && (
+        <TodayView user={user} cases={buckets.active} tasks={tasksQ.data} casesLoading={loading} tasksLoading={tasksQ.isLoading} home={summary.home} />
+      )}
 
       {/* Cases */}
+      {view === "all" && (
       <section className="space-y-3" aria-label="Cases">
         <div className="flex flex-wrap items-center gap-2">
           <Segmented
@@ -408,14 +400,14 @@ export function CasesHome() {
                 <span className="pointer-events-none mr-1.5 hidden rounded border border-border-strong/80 px-1 text-2xs text-fg-faint sm:inline">/</span>
               )
             }
-            className="w-full sm:w-56"
+            className="w-full sm:w-48"
             inputSize="md"
           />
           <Select
             value={court}
             onValueChange={setCourt}
             aria-label="Filter by court"
-            className="w-full sm:w-44"
+            className="w-full sm:w-40"
             options={[{ value: ALL, label: "All courts" }, ...courts.map((c) => ({ value: c, label: c }))]}
           />
           <Select
@@ -429,7 +421,7 @@ export function CasesHome() {
             value={status}
             onValueChange={(v) => setStatus(v as StatusFilter)}
             aria-label="Filter by status"
-            className="w-full sm:w-48"
+            className="w-full sm:w-44"
             options={STATUS_OPTIONS}
           />
           {filtersActive && (
@@ -482,7 +474,7 @@ export function CasesHome() {
             cases={rows}
             loading={loading}
             canLifecycle={canLifecycle}
-            canDelete={isSenior}
+            canDelete={can("erase_cases")}
             showTeam={showTeam}
             busyId={busyId}
             sort={sort}
@@ -492,6 +484,7 @@ export function CasesHome() {
           />
         )}
       </section>
+      )}
 
       <NewCaseSheet
         open={newOpen}

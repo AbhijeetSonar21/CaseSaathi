@@ -59,6 +59,7 @@ from models import (
 )
 from services import ai_gateway as gateway
 from services import case_details
+from services import grounding
 from services import languages as langs
 from services import query_lexicon as lex
 
@@ -161,9 +162,9 @@ def _is_latin(text: str) -> bool:
 
 
 def _finish_spec(sp: PassageSpec, context: str) -> PassageSpec:
-    parts = [f"[{context}]" if context else "", sp.text]
+    parts = [f"[{context}]" if context else "", grounding.strip_instructions(sp.text)]  # an order hidden in a record is not searchable
     if sp.text_en and sp.text_en != sp.text:
-        parts.append(f"| {sp.text_en}")
+        parts.append(f"| {grounding.strip_instructions(sp.text_en)}")
     elif not _is_latin(sp.text):
         kw = lex.to_english_keywords(sp.text)
         if kw:
@@ -323,6 +324,7 @@ class SyncStats:
 _locks: dict[uuid.UUID, asyncio.Lock] = {}
 _bg_tasks: dict[uuid.UUID, asyncio.Task] = {}
 _corpus_cache: dict[uuid.UUID, tuple[str, "Corpus"]] = {}
+_doc_corpus_cache: dict[tuple[uuid.UUID, uuid.UUID], tuple[str, "Corpus"]] = {}  # (case, document) -> corpus of that one document
 
 
 def _lock(case_id: uuid.UUID) -> asyncio.Lock:
@@ -386,6 +388,8 @@ async def sync_case(session: AsyncSession, case_id: uuid.UUID, *, embed: bool = 
         await session.commit()
         if stats.inserted or stats.updated or stats.deleted:
             _corpus_cache.pop(case_id, None)
+            for k in [k for k in _doc_corpus_cache if k[0] == case_id]:
+                _doc_corpus_cache.pop(k, None)
     return stats
 
 
@@ -456,6 +460,7 @@ class Passage:
 class Corpus:
     def __init__(self, passages: list[Passage]):
         self.passages = passages
+        self.fingerprint = ""  # changes whenever a record of the case changes (set by _load_corpus)
         self.n = len(passages)
         self.avg_len = (sum(p.length for p in passages) / self.n) if self.n else 1.0
         self.by_source: dict[uuid.UUID, list[Passage]] = {}
@@ -464,6 +469,17 @@ class Corpus:
         for lst in self.by_source.values():
             lst.sort(key=lambda x: x.ord)
         self._loan: Optional[tuple[dict[str, set[str]], dict[str, set[str]]]] = None
+        self._proper: Optional[dict[str, str]] = None
+
+    def proper_nouns(self) -> dict[str, str]:
+        """Capitalised words of this case's records (people, places, parties), lower case -> as written. Built once per corpus."""
+        if self._proper is None:
+            seen: dict[str, str] = {}
+            for p in self.passages:
+                for w in re.findall(r"\b[A-Z][a-z]{2,}\b", f"{p.text} {p.text_en or ''}"):
+                    seen.setdefault(w.lower(), w)
+            self._proper = seen
+        return self._proper
 
     def loanword_index(self) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
         """Sound keys of the Latin-script words (and word pairs) in this case's records, built once per corpus."""
@@ -500,16 +516,20 @@ def _index_tokens(text: str) -> Counter:
     return c
 
 
-async def _load_corpus(session: AsyncSession, case_id: uuid.UUID, role: str) -> Corpus:
+async def _load_corpus(session: AsyncSession, case_id: uuid.UUID, role: str, document_id: Optional[uuid.UUID] = None) -> Corpus:
+    """The searchable passages of one case; with `document_id`, only the passages of that one document of the case."""
     cols = [CasePassage.id, CasePassage.case_id, CasePassage.source_type, CasePassage.source_id, CasePassage.source_label, CasePassage.location,
             CasePassage.page, CasePassage.start_time, CasePassage.end_time, CasePassage.ord, CasePassage.speaker, CasePassage.language,
             CasePassage.record_date, CasePassage.text, CasePassage.text_en, CasePassage.search_text, CasePassage.audience, CasePassage.content_hash]
     q = select(*cols).where(CasePassage.case_id == case_id)
+    if document_id is not None:
+        q = q.where(CasePassage.source_type == "document", CasePassage.source_id == document_id)
     if role != "senior_advocate":
         q = q.where(CasePassage.audience == "all")
     rows = (await session.execute(q)).all()
     fp = hashlib.sha256((role + "|".join(sorted(r.content_hash for r in rows))).encode()).hexdigest()
-    cached = _corpus_cache.get(case_id)
+    cache, key = (_corpus_cache, case_id) if document_id is None else (_doc_corpus_cache, (case_id, document_id))
+    cached = cache.get(key)
     if cached and cached[0] == fp:
         return cached[1]
     passages = []
@@ -521,11 +541,52 @@ async def _load_corpus(session: AsyncSession, case_id: uuid.UUID, role: str) -> 
         p.norm = lex.normalise_text(r.search_text)
         passages.append(p)
     corpus = Corpus(passages)
-    _corpus_cache[case_id] = (fp, corpus)
+    corpus.fingerprint = fp
+    cache[key] = (fp, corpus)
     return corpus
 
 
-async def loanword_terms(session: AsyncSession, case_id: uuid.UUID, text: str, *, role: str = "senior_advocate") -> list[str]:
+async def data_version(session: AsyncSession, case_id: uuid.UUID, role: str, document_id: Optional[uuid.UUID] = None) -> str:
+    """A token that changes whenever anything searchable in the case changes (the index is brought up to date first).
+    An answer remembered under an old token is never reused."""
+    await sync_case(session, case_id, embed=False)
+    return (await _load_corpus(session, case_id, role, document_id)).fingerprint
+
+
+async def name_corrections(session: AsyncSession, case_id: uuid.UUID, names: Iterable[str], *, role: str = "senior_advocate",
+                           document_id: Optional[uuid.UUID] = None) -> dict[str, str]:
+    """Misspelt names mapped to the spelling this case's records use ("Deshmuk" -> "Deshmukh", "Mehtha" -> "Mehta").
+
+    Only names that occur nowhere in the case are touched, only against capitalised words of this case's own records, and only
+    when the spelling is a near-certain match (same first letter, similar length, edit similarity >= 0.85): "Patel" does not
+    become "Patil", and a party of another case (absent from this one) stays absent, so it is still "not found"."""
+    import difflib
+
+    out: dict[str, str] = {}
+    wanted = [w for nm in names for w in re.split(r"\s+", nm) if w]
+    if not wanted:
+        return out
+    vocab = (await _load_corpus(session, case_id, role, document_id)).proper_nouns()
+    if not vocab:
+        return out
+    for w in wanted:
+        low = re.sub(r"['’]s$", "", w).strip(".'’-").lower()
+        if len(low) < 4 or not low.isascii() or low in vocab or low in lex.STOPWORDS:
+            continue
+        best, best_r = None, 0.0
+        for cand in vocab:
+            if cand[0] != low[0] or abs(len(cand) - len(low)) > 2:
+                continue
+            r = difflib.SequenceMatcher(None, low, cand).ratio()
+            if r > best_r:
+                best, best_r = cand, r
+        if best is not None and best_r >= 0.85:
+            out[re.sub(r"['’]s$", "", w).strip(".'’-")] = vocab[best]
+    return out
+
+
+async def loanword_terms(session: AsyncSession, case_id: uuid.UUID, text: str, *, role: str = "senior_advocate",
+                         document_id: Optional[uuid.UUID] = None) -> list[str]:
     """English (or romanised) words of this case's records that the question wrote in an Indian script.
 
     "क्लाइंट ने बाउंड्री वॉल के बारे में क्या कहा?" -> ["client", "boundary wall"]. Only words the lexicon cannot map are
@@ -535,7 +596,7 @@ async def loanword_terms(session: AsyncSession, case_id: uuid.UUID, text: str, *
     unknown = [lex.is_unmapped_native(t) for t in toks]
     if not any(unknown):
         return []
-    corpus = await _load_corpus(session, case_id, role)
+    corpus = await _load_corpus(session, case_id, role, document_id)
     if not corpus.n:
         return []
     single, pairs = corpus.loanword_index()
@@ -615,6 +676,9 @@ _REQUEST_VERBS = {lex.stem(w) for w in (
 )}
 
 
+_HONORIFICS = {"mr", "mrs", "ms", "dr", "smt", "shri", "sri", "sh", "hon", "adv", "prof"}  # part of a name ("Mr. Rao"), not a topic word
+
+
 def build_groups(english: str, original: str = "", variants: Iterable[str] = (), names: Iterable[str] = (), numbers: Iterable[str] = (),
                  *, wordy_variants: bool = False) -> list[Group]:
     """`wordy_variants`: the rephrasings come from the on-device writer, which pads them ("Please provide / identify the
@@ -641,7 +705,7 @@ def build_groups(english: str, original: str = "", variants: Iterable[str] = (),
 
     seen_tokens: set[str] = set()
     for term in lex.content_terms(english):
-        if _NUM_RE.fullmatch(term) or term in name_parts:
+        if _NUM_RE.fullmatch(term) or term in name_parts or term in _HONORIFICS:
             continue
         if term in seen_tokens and term not in groups:
             continue  # a synonym of a word already in the question ('lessee' after 'tenant'): one concept, one group
@@ -786,12 +850,15 @@ def _to_candidate(p: Passage) -> Candidate:
                      p.speaker, p.language, p.record_date, p.text, p.text_en, p.audience)
 
 
-async def _vector_lane(session: AsyncSession, case_id: uuid.UUID, role: str, qvec: list[float], limit: int = 30) -> dict[uuid.UUID, float]:
+async def _vector_lane(session: AsyncSession, case_id: uuid.UUID, role: str, qvec: list[float], limit: int = 30,
+                       document_id: Optional[uuid.UUID] = None) -> dict[uuid.UUID, float]:
     model = current_embedding_model()
     dist = CasePassage.embedding.cosine_distance(qvec)
     q = select(CasePassage.id, (1 - dist).label("sim")).where(
         CasePassage.case_id == case_id, CasePassage.embedding.is_not(None), CasePassage.embedding_model == model
     )
+    if document_id is not None:
+        q = q.where(CasePassage.source_type == "document", CasePassage.source_id == document_id)
     if role != "senior_advocate":
         q = q.where(CasePassage.audience == "all")
     rows = (await session.execute(q.order_by(dist).limit(limit))).all()
@@ -832,8 +899,10 @@ async def search(
     neighbours: bool = True,
     embed_inline: bool = True,
     use_vector: bool = True,
+    document_id: Optional[uuid.UUID] = None,
 ) -> SearchResult:
-    """Retrieve evidence for one question inside one case.
+    """Retrieve evidence for one question inside one case, or inside one document of that case (`document_id`: the
+    lexical lanes and the vector lane only ever see that document's passages).
 
     `query` is a string or a services.query_understanding.QueryPlan. The result lists candidates above the
     candidate floor, best first, with +-1 transcript neighbours marked `neighbour=True`.
@@ -846,7 +915,7 @@ async def search(
         stats = await sync_case(session, case_id, embed=True, embed_budget=INLINE_EMBED_BUDGET if gateway.embedding_backend() == "gemini" else None, max_wait_s=3.0)
         if stats.pending_embeddings:
             _schedule_background_embed(case_id)
-    corpus = await _load_corpus(session, case_id, role)
+    corpus = await _load_corpus(session, case_id, role, document_id)
     if not corpus.n:
         return SearchResult([], corpus_size=0)
 
@@ -874,9 +943,9 @@ async def search(
 
     sim_by_id: dict[uuid.UUID, float] = {}
     if qvec is not None:
-        sim_by_id = await _vector_lane(session, case_id, role, qvec)
+        sim_by_id = await _vector_lane(session, case_id, role, qvec, document_id=document_id)
         for xvec in extra_vecs:
-            for pid, sim in (await _vector_lane(session, case_id, role, xvec)).items():
+            for pid, sim in (await _vector_lane(session, case_id, role, xvec, document_id=document_id)).items():
                 sim_by_id[pid] = max(sim, sim_by_id.get(pid, -1.0))
 
     fused: dict[uuid.UUID, Candidate] = {}
@@ -1027,17 +1096,27 @@ async def search(
     return SearchResult(final, dict(lane_hits), {k for k, v in lane_hits.items() if v}, vec_live and qvec is not None, corpus.n, all_group_keys, all_groups, meta_fields)
 
 
-async def overview_candidates(session: AsyncSession, case_id: uuid.UUID, *, role: str = "senior_advocate", scope: str = "case", limit: int = 6) -> list[Candidate]:
+async def overview_candidates(session: AsyncSession, case_id: uuid.UUID, *, role: str = "senior_advocate", scope: str = "case", limit: int = 6,
+                              document_id: Optional[uuid.UUID] = None) -> list[Candidate]:
     """The passages that describe the case as a whole (confirmed summary, case details, verified facts, handover background).
-    Used for broad questions such as 'What is this case about?' where no single passage matches the words."""
+    Used for broad questions such as 'What is this case about?' where no single passage matches the words.
+    For one document: its opening passages in reading order."""
     await sync_case(session, case_id, embed=False)
-    corpus = await _load_corpus(session, case_id, role)
+    corpus = await _load_corpus(session, case_id, role, document_id)
+    if document_id is not None:
+        out = []
+        for p in sorted(corpus.passages, key=lambda p: (p.page or 0, p.ord))[:limit]:
+            c = _to_candidate(p)
+            c.score = 0.9 - 0.02 * len(out)
+            out.append(c)
+        assert all(c.case_id == case_id for c in out)
+        return out
     order = {"summary": 0, "case": 1, "handover": 2 if scope == "handover" else 9, "fact": 3}
     picked = [p for p in corpus.passages if p.source_type in order and order[p.source_type] < 9 and p.source_label != "Open items"]
     if scope == "handover":
         picked = [p for p in picked if p.source_type in ("handover", "summary", "case")]
     picked.sort(key=lambda p: (order[p.source_type], p.ord))
-    out: list[Candidate] = []
+    out = []
     for p in picked[:limit]:
         c = _to_candidate(p)
         c.score = 0.9 - 0.02 * len(out)

@@ -91,9 +91,11 @@ export function readingStatus(d: Pick<DocumentItem, "ocr_status" | "chunks_count
 export function canDeleteDocument(
   doc: Pick<DocumentItem, "uploaded_by" | "created_at">,
   user: { id: string; role: string } | null | undefined,
+  /** Whether this person's role may delete any document (Team & roles). Defaults to advocates. */
+  canDeleteAny?: boolean,
 ): boolean {
   if (!user) return false;
-  if (user.role === "senior_advocate" || user.role === "junior_advocate") return true;
+  if (canDeleteAny ?? (user.role === "senior_advocate" || user.role === "junior_advocate")) return true;
   if (!doc.uploaded_by || doc.uploaded_by !== user.id || !doc.created_at) return false;
   return Date.now() - new Date(doc.created_at).getTime() < 24 * 60 * 60 * 1000;
 }

@@ -20,12 +20,12 @@ from auth import (
     create_access_token,
     get_current_user,
     hash_password,
-    require_role,
     verify_password,
 )
 from config import settings
 from database import get_session
 from models import AuditLog, Case, CaseParticipant, User, UserRole
+from services import permissions
 from services.languages import normalize_language
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
@@ -226,6 +226,7 @@ def _user_payload(user: User, token: str) -> dict:
             "preferred_language": user.preferred_language,
             "reading_language": user.reading_language,
             "effective_reading_language": effective_reading_language(user),
+            "capabilities": permissions.capabilities_of(user),
         },
         "demo_mode": settings.is_demo_mode,
     }
@@ -293,6 +294,7 @@ async def login(
         )
     )
     await session.commit()
+    await permissions.ensure_loaded()
     return _user_payload(user, token)
 
 
@@ -337,6 +339,7 @@ async def demo_login(
         )
     )
     await session.commit()
+    await permissions.ensure_loaded()
     return _user_payload(user, token)
 
 
@@ -350,6 +353,7 @@ def _me_payload(user: User) -> dict:
         "preferred_language": user.preferred_language,
         "reading_language": user.reading_language,
         "effective_reading_language": effective_reading_language(user),
+        "capabilities": permissions.capabilities_of(user),
         "demo_mode": settings.is_demo_mode,
         "speech_provider": settings.speech_provider_name,
         "llm_provider": settings.llm_provider_name,
@@ -442,7 +446,7 @@ async def list_firm_users(
     only themselves and the people they share at least one (non-trashed) case with.
     """
     query = select(User).where(User.is_active.is_(True))
-    if current_user.role.value != "senior_advocate":
+    if not (permissions.can(current_user, "manage_team_accounts") or permissions.can(current_user, "manage_case_team")):
         my_cases = (
             select(CaseParticipant.case_id)
             .join(Case, Case.id == CaseParticipant.case_id)
@@ -527,6 +531,7 @@ async def register_user(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="An account with this email or phone number already exists",
         )
+    await permissions.ensure_loaded()
     return _user_payload(user, token)
 
 
@@ -534,7 +539,7 @@ async def register_user(
 async def create_team_member(
     payload: CreateTeamUserRequest,
     request: Request,
-    current_user: User = Depends(require_role("senior_advocate")),
+    current_user: User = Depends(permissions.require("manage_team_accounts")),
     session: AsyncSession = Depends(get_session),
 ):
     """Senior Advocate creates a new team member with unique email & phone credentials."""

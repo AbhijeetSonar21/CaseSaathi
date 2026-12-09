@@ -23,7 +23,7 @@ const VIEW_KEY = "casesaathi_documents_view";
 
 export default function DocumentsSection() {
   const { caseId, api, data, refresh, isClosed, isTrashed, setSection } = useCase();
-  const { user } = useAuth();
+  const { user, can: roleCan } = useAuth();
   const confirm = useConfirm();
   const params = useSearchParams();
   const docs = useApi<DocumentItem[]>(api.documents);
@@ -114,7 +114,8 @@ export default function DocumentsSection() {
   });
 
   const user_ = user ? { id: user.id, role: user.role } : null;
-  const canDelete = React.useCallback((d: DocumentItem) => !readOnly && canDeleteDocument(d, user_), [readOnly, user_?.id, user_?.role]); // eslint-disable-line react-hooks/exhaustive-deps
+  const deleteAny = roleCan("delete_documents");
+  const canDelete = React.useCallback((d: DocumentItem) => !readOnly && canDeleteDocument(d, user_, deleteAny), [readOnly, user_?.id, user_?.role, deleteAny]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ------------------------------ viewer deep link ----------------------------- */
   const docParam = params.get("doc");

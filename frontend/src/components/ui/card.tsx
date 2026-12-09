@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 export const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn("rounded-xl border border-border bg-surface shadow-xs", className)} {...props} />
+    <div ref={ref} className={cn("rounded-xl border border-border/70 bg-surface", className)} {...props} />
   ),
 );
 Card.displayName = "Card";
@@ -24,10 +24,10 @@ export function CardHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <div className={cn("flex items-start justify-between gap-4 border-b border-border px-5 py-4", className)}>
+    <div className={cn("flex items-start justify-between gap-4 border-b border-border/60 px-5 py-4", className)}>
       <div className="flex min-w-0 items-start gap-3">
         {icon && (
-          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-muted text-fg-muted [&_svg]:size-4">
+          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-fg-muted [&_svg]:size-4">
             {icon}
           </span>
         )}
@@ -51,7 +51,7 @@ export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDiv
   return (
     <div
       className={cn(
-        "flex items-center justify-end gap-2 rounded-b-xl border-t border-border bg-surface-muted/60 px-5 py-3",
+        "flex items-center justify-end gap-2 rounded-b-xl border-t border-border/60 bg-surface-muted/60 px-5 py-3",
         className,
       )}
       {...props}
@@ -89,8 +89,8 @@ export function StatTile({
     <Comp
       onClick={onClick}
       className={cn(
-        "flex w-full items-start gap-3 rounded-xl border border-border bg-surface p-4 text-left shadow-xs",
-        onClick && "transition-colors hover:border-border-strong hover:bg-surface-muted/50",
+        "flex w-full items-start gap-3 rounded-xl border border-border/70 bg-surface p-4 text-left",
+        onClick && "transition-colors hover:border-border-strong/70 hover:bg-surface-muted/60",
         className,
       )}
     >

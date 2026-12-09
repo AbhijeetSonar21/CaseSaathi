@@ -38,7 +38,7 @@ from services import dates as dates_svc
 from services.access import verify_case_access
 from services.audit_trail import log_event
 from services.categorizer import AI_ASSISTED_LABEL
-from services.permissions import is_advocate, require_advocate
+from services.permissions import can, check
 from services.versioning import (
     FACT_FIELDS,
     empty_badge,
@@ -325,7 +325,7 @@ async def _load_fact(session: AsyncSession, fact_id: uuid.UUID) -> CaseFact:
 
 def can_edit_fact(user: User, fact: CaseFact) -> bool:
     """Advocates can edit any fact; paralegals only unverified ones (their edits are suggestions)."""
-    if is_advocate(user):
+    if can(user, "verify_facts"):
         return True
     return fact.verification_status != VerificationStatus.VERIFIED
 
@@ -541,7 +541,7 @@ async def verify_or_reject_fact(
     """
     fact = await _load_fact(session, fact_id)
     await verify_case_access(session, fact.case_id, current_user)
-    require_advocate(current_user, "verify, reject or re-open facts")
+    check(current_user, "verify_facts")
 
     before = snapshot(fact, FACT_FIELDS)
     old_statement = fact.statement
@@ -639,7 +639,7 @@ async def clear_noise_facts(
     anything containing a number are never touched, and facts someone has already edited are kept. Each removed
     fact keeps its full text in the change history (and can be restored from there)."""
     await verify_case_access(session, case_id, current_user)
-    require_advocate(current_user, "clear unclear facts")
+    check(current_user, "verify_facts")
     res = await session.execute(
         select(CaseFact).where(
             CaseFact.case_id == case_id,
@@ -708,7 +708,7 @@ async def bulk_verify_facts(
     and an explicitly mentioned source. Pass `fact_ids` to limit the action to what is on screen.
     """
     await verify_case_access(session, case_id, current_user)
-    require_advocate(current_user, "verify facts")
+    check(current_user, "verify_facts")
     ctx = await load_fact_context(session, case_id)
     q = select(CaseFact).where(
         CaseFact.case_id == case_id,

@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from auth import get_current_user, require_role
+from auth import get_current_user
 from database import get_session
 from models import (
     CaseParticipant,
@@ -31,7 +31,7 @@ from services import client_update_text as CT
 from services import languages as L
 from services import translation as T
 from services.categorizer import AI_ASSISTED_LABEL
-from services.permissions import ADVOCATE_ROLES, role_value
+from services.permissions import ADVOCATE_ROLES, check, require, role_value
 from services.versioning import HANDOVER_FIELDS as _BASE_HANDOVER_FIELDS
 from services.versioning import record_version, snapshot
 
@@ -282,7 +282,7 @@ async def generate_handover(
     case_id: uuid.UUID,
     payload: GenerateHandoverRequest,
     request: Request,
-    current_user: User = Depends(require_role("senior_advocate")),
+    current_user: User = Depends(require("write_handovers")),
     session: AsyncSession = Depends(get_session),
 ):
     """Senior Advocate compiles a handover brief with optional Senior Instructions (in any language)."""
@@ -328,7 +328,7 @@ async def update_handover(
     handover_id: uuid.UUID,
     payload: UpdateHandoverRequest,
     request: Request,
-    current_user: User = Depends(require_role("senior_advocate")),
+    current_user: User = Depends(require("write_handovers")),
     session: AsyncSession = Depends(get_session),
 ):
     """Edit the instructions (typed, spoken or rewritten from a selection), the language or the junior. Versioned."""
@@ -368,7 +368,7 @@ async def update_handover(
 async def regenerate_handover(
     handover_id: uuid.UUID,
     request: Request,
-    current_user: User = Depends(require_role("senior_advocate")),
+    current_user: User = Depends(require("write_handovers")),
     session: AsyncSession = Depends(get_session),
 ):
     """Rebuild the background of a DRAFT handover from the current case records (new facts, tasks, dates)."""
@@ -403,7 +403,7 @@ async def release_handover(
     payload: ReleaseHandoverRequest,
     request: Request,
     background: BackgroundTasks,
-    current_user: User = Depends(require_role("senior_advocate")),
+    current_user: User = Depends(require("write_handovers")),
     session: AsyncSession = Depends(get_session),
 ):
     """Senior Advocate releases the handover to a Junior Advocate. The case package is frozen at this moment."""
@@ -470,7 +470,8 @@ async def acknowledge_handover(
     h = await _load_handover(session, handover_id, current_user)
     if h.status == HandoverStatus.DRAFT:
         raise HTTPException(status_code=409, detail="This handover has not been released yet.")
-    if role_value(current_user) != "junior_advocate" or (h.junior_id is not None and h.junior_id != current_user.id):
+    check(current_user, "acknowledge_handovers", "Only the junior advocate this was handed to can acknowledge it.")
+    if h.junior_id is not None and h.junior_id != current_user.id:
         raise HTTPException(status_code=403, detail="Only the junior advocate this was handed to can acknowledge it.")
     if h.status == HandoverStatus.ACKNOWLEDGED:
         return _serialize_handover(h, h.released_package, await _names(session, h.senior_id, h.junior_id))

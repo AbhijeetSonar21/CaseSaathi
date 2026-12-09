@@ -29,6 +29,7 @@ export interface AuditPage {
 /** Plain-language names for every kind of entry, for the "What happened" filter. */
 export const ACTION_LABELS: Record<string, string> = {
   processing_changed: "Processing location changed",
+  roles_changed: "Roles & permissions changed",
   user_login: "Signed in",
   login_failed: "Failed sign-in",
   user_registered: "Account created",

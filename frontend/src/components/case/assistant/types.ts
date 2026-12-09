@@ -3,6 +3,8 @@
  * returns numbered citations; this file turns whatever arrives into one tidy shape for the UI.
  */
 
+import type { AssistantScope } from "./scope";
+
 export type SupportLevel = "high" | "medium" | "low";
 
 export type AnswerOutcome = "answered" | "not_found" | "out_of_scope";
@@ -56,6 +58,8 @@ export type TurnStatus = "loading" | "done" | "error";
 export interface Turn {
   id: string;
   question: string;
+  /** What the question was about; missing means the whole case. */
+  scope?: AssistantScope;
   status: TurnStatus;
   answer?: Answer;
   error?: string;

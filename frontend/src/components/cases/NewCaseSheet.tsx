@@ -57,8 +57,8 @@ function defaultLanguage(preferred?: string) {
 export function NewCaseSheet({ open, onOpenChange, autoRecord, prefill, courtSuggestions }: NewCaseSheetProps) {
   const router = useRouter();
   const confirm = useConfirm();
-  const { user } = useAuth();
-  const isSenior = user?.role === "senior_advocate";
+  const { user, can } = useAuth();
+  const isSenior = can("manage_case_team") || can("manage_team_accounts"); // sees everyone in the practice
   const initialDraft = React.useMemo<CaseDraft>(
     () => ({ ...EMPTY_CASE_DRAFT, language: defaultLanguage(user?.preferred_language), ...(prefill?.fill?.values ?? {}) }),
     [user?.preferred_language, prefill],

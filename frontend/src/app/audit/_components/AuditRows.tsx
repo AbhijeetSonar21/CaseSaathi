@@ -177,7 +177,7 @@ export function AuditRows({ rows, loading, today }: AuditRowsProps) {
       <div className="space-y-4 md:hidden">
         {loading
           ? Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <div key={i} className="rounded-xl border border-border/70 bg-surface p-4">
                 <Skeleton className="h-3.5 w-1/3" />
                 <Skeleton className="mt-3 h-3.5 w-full" />
                 <Skeleton className="mt-2 h-3.5 w-2/3" />
@@ -186,7 +186,7 @@ export function AuditRows({ rows, loading, today }: AuditRowsProps) {
           : groups.map((g) => (
               <section key={g.key || "unknown"} aria-label={g.heading} className="space-y-2">
                 <h3 className="px-1 text-xs font-semibold text-fg-muted">{g.heading}</h3>
-                <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-xs">
+                <ul className="divide-y divide-border/50 overflow-hidden rounded-xl border border-border/70 bg-surface">
                   {g.rows.map((r) => {
                     const isOpen = !!open[r.id];
                     const tone = entryTone(r.action);
@@ -274,10 +274,12 @@ export function AuditRows({ rows, loading, today }: AuditRowsProps) {
                           </TableCell>
                           <TableCell className="align-top">
                             <p className="text-sm text-fg">{r.description || actionLabel(r)}</p>
-                            <p className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-fg-subtle">
-                              <span className={cn("size-1.5 rounded-full", TONE_DOT[tone])} aria-hidden />
-                              {actionLabel(r)}
-                            </p>
+                            {!(r.description || "").toLowerCase().includes(actionLabel(r).toLowerCase()) && (
+                              <p className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-fg-subtle">
+                                <span className={cn("size-1.5 rounded-full", TONE_DOT[tone])} aria-hidden />
+                                {actionLabel(r)}
+                              </p>
+                            )}
                             {(r.case_id || r.case_number) && (
                               <div className="mt-1.5 lg:hidden">
                                 <CaseCell row={r} compact />

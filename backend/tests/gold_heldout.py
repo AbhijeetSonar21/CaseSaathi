@@ -23,7 +23,7 @@ HELDOUT: list[dict[str, Any]] = [
     dict(id="h-patil-deed-date", case="patil", q="On what date was the sale deed executed?", lang="en", cat="date",
          must=[["14 may 2015", "2015-05-14"]], ev=["14 may 2015"]),
     dict(id="h-patil-stay-task", case="patil", q="By when does the application for the stay order have to be filed?", lang="en", cat="date",
-         must=[["15 december 2026", "2026-12-15"]], ev=[["15 december 2026", "2026-12-15"]]),
+         must=[["{today+7}"]], ev=[["{today+7}"]]),   # seeded as "due in one week": the date moves with the day the database was created
     dict(id="h-patil-statement", case="patil", q="Did the defendant's lawyer file a written statement?", lang="en", cat="paraphrase",
          must=["written statement"], ev=["written statement"]),
     dict(id="h-patil-unans-value", case="patil", q="What is the market value of the land per acre?", lang="en", cat="unanswerable", answerable=False),
@@ -39,7 +39,7 @@ HELDOUT: list[dict[str, Any]] = [
     dict(id="h-reddy-return", case="reddy", q="Within how long must the defendant respond to the notice?", lang="en", cat="structured",
          must=["3 weeks"], ev=["3 weeks"]),
     dict(id="h-reddy-garments-task", case="reddy", q="When is the task about collecting photographs of the shop due?", lang="en", cat="date",
-         must=[["22 december 2026", "2026-12-22"]], ev=[["22 december 2026", "2026-12-22"]]),
+         must=[["{today+14}"]], ev=[["{today+14}"]]),   # seeded as "due in two weeks"
     dict(id="h-reddy-default-year", case="reddy", q="Since which year has the tenant stopped paying?", lang="en", cat="date",
          must=["2024"], ev=["2024"]),
     dict(id="h-reddy-te-registered", case="reddy", q="లీజు ఎప్పుడు రిజిస్టర్ చేశారు?", lang="te", cat="multilingual",
@@ -54,7 +54,7 @@ HELDOUT: list[dict[str, Any]] = [
     dict(id="h-joshi-witness", case="joshi", q="Who were the witnesses at the spot inspection?", lang="en", cat="name",
          must=["gaikwad"], ev=["gaikwad"]),
     dict(id="h-joshi-photos", case="joshi", q="How many photographs were attached to the panchnama?", lang="en", cat="amount",
-         must=["6"], ev=["6"]),
+         must=[["6", "six"]], ev=["6"]),
     dict(id="h-joshi-plot-area", case="joshi", q="What is the full size of the client's plot?", lang="en", cat="amount",
          must=["4000"], ev=["4000"]),
     dict(id="h-joshi-visit", case="joshi", q="On what date will the commissioner visit the plot?", lang="en", cat="date",

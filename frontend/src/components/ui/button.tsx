@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
  */
 export const buttonVariants = cva(
   [
-    "relative inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium",
+    "relative inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium",
     "transition-[background-color,border-color,color,box-shadow,opacity] duration-150 ease-standard",
     "disabled:pointer-events-none disabled:opacity-50",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0",
@@ -25,12 +25,12 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-primary text-primary-fg shadow-xs hover:bg-primary-hover active:bg-primary-active",
+          "bg-primary text-primary-fg hover:bg-primary-hover active:bg-primary-active",
         secondary:
-          "border border-border-strong/80 bg-surface text-fg shadow-xs hover:border-border-strong hover:bg-surface-muted active:bg-surface-sunken",
+          "border border-border-strong/60 bg-surface text-fg hover:border-border-strong hover:bg-surface-muted active:bg-surface-sunken",
         ghost: "text-fg-muted hover:bg-surface-sunken hover:text-fg active:bg-border/60",
         soft: "bg-primary-soft text-primary hover:bg-primary/10 active:bg-primary/15",
-        danger: "bg-danger text-white shadow-xs hover:bg-danger-hover",
+        danger: "bg-danger text-white hover:bg-danger-hover",
         "danger-ghost": "text-danger hover:bg-danger-soft",
         "on-dark": "text-navy-800 bg-white/95 hover:bg-white",
         "ghost-on-dark": "text-slate-300 hover:bg-white/10 hover:text-white",

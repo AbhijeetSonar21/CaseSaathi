@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Check, Copy, Download, Search, Trash2, X } from "lucide-react";
+import { Check, Copy, Download, MessageSquareText, Search, Trash2, X } from "lucide-react";
 import { copyText, downloadFile, errorMessage } from "@/lib/api";
 import { languageName, languageTag } from "@/lib/languages";
 import type { DocumentItem } from "@/lib/types";
@@ -11,6 +11,7 @@ import { Badge, Button, Dialog, DialogContent, Input, Notice, Segmented, Skeleto
 import { ReadInSwitch, TranslatedNote } from "@/components/translate/ReadIn";
 import { KIND_META, fileKindOf, readingStatus, reflowText, viewKindOf } from "@/components/documents/files";
 import { documentViewPath, useDocumentPages, usePageTranslation } from "@/components/documents/doc-api";
+import { useAskAboutDocument } from "./DocumentList";
 import {
   ImageViewer,
   NoPreview,
@@ -65,6 +66,7 @@ export function DocumentViewer({
   onDelete: (doc: DocumentItem) => void;
   onClose: () => void;
 }) {
+  const askAbout = useAskAboutDocument();
   const kind = doc ? fileKindOf(doc.filename, doc.file_type) : "text";
   const viewKind = doc ? viewKindOf(doc.filename, doc.file_type) : "text";
   const filename = doc?.filename ?? "";
@@ -323,6 +325,21 @@ export function DocumentViewer({
           <div className="flex shrink-0 items-center gap-1.5">
             {showPdf && <PageControls page={page} pages={pages} onPage={setPage} />}
             {file.url && showPdf && <OpenInNewTab url={`${file.url}#page=${page}`} label="New tab" />}
+            {askAbout && doc && (
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label="Ask about this document"
+                onClick={() => {
+                  // The conversation opens beside the page, so the viewer steps aside first.
+                  onClose();
+                  askAbout(doc);
+                }}
+              >
+                <MessageSquareText />
+                <span className="hidden sm:inline">Ask</span>
+              </Button>
+            )}
             <Button variant="secondary" size="sm" aria-label="Download" onClick={() => void download()} disabled={!doc}>
               <Download />
               <span className="hidden sm:inline">Download</span>

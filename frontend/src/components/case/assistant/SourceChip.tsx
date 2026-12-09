@@ -6,6 +6,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger, Popover, PopoverContent,
 import { languageTag } from "@/lib/languages";
 import { cn } from "@/lib/utils";
 import { useCase } from "../CaseContext";
+import { useOptionalAssistant } from "./AssistantContext";
 import { guessLanguage } from "./lang";
 import { chipLabel, kindMeta, targetFor, whereText } from "./sources";
 import type { Citation } from "./types";
@@ -17,14 +18,19 @@ import type { Citation } from "./types";
 
 export function useOpenSource() {
   const { setSection, closeAssistant } = useCase();
+  const assistant = useOptionalAssistant();
+  const mode = assistant?.mode;
+  const setMode = assistant?.setMode;
 
   const open = React.useCallback(
     (c: Citation) => {
       const t = targetFor(c);
       setSection(t.section, t.params);
       if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches) closeAssistant();
+      // A full-screen conversation would hide the source it just opened: step back to the side panel.
+      else if (mode === "focus") setMode?.("dock");
     },
-    [setSection, closeAssistant],
+    [setSection, closeAssistant, mode, setMode],
   );
   return { open };
 }

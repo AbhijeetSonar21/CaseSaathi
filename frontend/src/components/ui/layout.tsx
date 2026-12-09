@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 
 /** Page title block: breadcrumbs, title, description, meta row, actions. */
 export function PageHeader({
+  eyebrow,
   title,
   description,
   breadcrumbs,
@@ -12,6 +13,8 @@ export function PageHeader({
   meta,
   className,
 }: {
+  /** Small line above the title (a date, a category). */
+  eyebrow?: React.ReactNode;
   title: React.ReactNode;
   description?: React.ReactNode;
   breadcrumbs?: { label: React.ReactNode; href?: string }[];
@@ -39,8 +42,9 @@ export function PageHeader({
       )}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-fg">{title}</h1>
-          {description && <p className="mt-1 max-w-3xl text-base text-fg-subtle">{description}</p>}
+          {eyebrow && <p className="mb-1 text-xs font-medium text-fg-subtle">{eyebrow}</p>}
+          <h1 className="text-[22px] font-semibold leading-8 tracking-tight text-fg">{title}</h1>
+          {description && <div className="mt-1 max-w-3xl text-sm text-fg-subtle">{description}</div>}
           {meta && <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-fg-muted">{meta}</div>}
         </div>
         {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}

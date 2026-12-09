@@ -31,6 +31,7 @@ from services.access import verify_case_access
 from services.audit_trail import log_event
 from services.categorizer import AI_ASSISTED_LABEL
 from services.dates import today_ist
+from services.permissions import require
 from services.versioning import TASK_FIELDS, empty_badge, history_badges, record_version, snapshot
 
 router = APIRouter(tags=["Tasks"])
@@ -168,7 +169,7 @@ async def create_task(
     case_id: uuid.UUID,
     payload: CreateTaskRequest,
     request: Request,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require("manage_tasks")),
     session: AsyncSession = Depends(get_session),
 ):
     """Create a task on a case."""
@@ -224,7 +225,7 @@ async def update_task(
     task_id: uuid.UUID,
     payload: UpdateTaskRequest,
     request: Request,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require("manage_tasks")),
     session: AsyncSession = Depends(get_session),
 ):
     """Update a task, or confirm a suggested task with one click. Each change is kept in the task's history."""
@@ -302,7 +303,7 @@ async def update_task(
 async def delete_task(
     task_id: uuid.UUID,
     request: Request,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require("manage_tasks")),
     session: AsyncSession = Depends(get_session),
 ):
     """Delete or dismiss a task. The task's last state stays in the history and can be restored from there."""

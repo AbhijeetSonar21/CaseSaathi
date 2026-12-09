@@ -77,7 +77,7 @@ export function FormatSheet({
   const [defaultCourt, setDefaultCourt] = React.useState("");
   const [settingDefault, setSettingDefault] = React.useState(false);
   const [page, setPage] = React.useState(1);
-  const { user } = useAuth();
+  const { user, can } = useAuth();
 
   React.useEffect(() => {
     if (!t) return;
@@ -160,7 +160,7 @@ export function FormatSheet({
       ? "Mark it ready first, then it can be the default."
       : (docType === ANY ? null : docType) !== (t.doc_type ?? null) || !t.doc_type
         ? "Save what it is for first."
-        : t.is_sample && user?.role !== "senior_advocate"
+        : t.is_sample && !can("manage_court_formats")
           ? "A senior advocate can choose a sample as the default."
           : !t.is_sample && !editable
             ? "Only the person who added it or a senior advocate can change this."

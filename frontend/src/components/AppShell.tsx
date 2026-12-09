@@ -59,7 +59,7 @@ function VoiceCommandButton() {
           <Square className="size-3 fill-current" />
         </button>
         <Tooltip content="Discard" shortcut="Esc">
-          <Button variant="ghost" size="icon-sm" onClick={() => void d.cancel()} aria-label="Discard recording">
+          <Button variant="ghost-on-dark" size="icon-sm" onClick={() => void d.cancel()} aria-label="Discard recording">
             <X />
           </Button>
         </Tooltip>
@@ -70,7 +70,7 @@ function VoiceCommandButton() {
   const busy = d.busy || commandBusy;
   return (
     <Tooltip content="Speak a command, e.g. “Remind me to file the reply in the Patil case by Friday”">
-      <Button variant="secondary" size="sm" onClick={() => void d.start()} disabled={busy} className="gap-2" aria-label="Speak a command">
+      <Button variant="ghost-on-dark" size="sm" onClick={() => void d.start()} disabled={busy} className="gap-2 bg-white/[0.07] text-slate-200 hover:bg-white/[0.13]" aria-label="Speak a command">
         {busy ? <Loader2 className="animate-spin" /> : <Mic />}
         <span className="hidden md:inline">{busy ? "Working…" : "Speak"}</span>
       </Button>
@@ -130,24 +130,24 @@ function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
   React.useEffect(() => setIsMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)), []);
 
   return (
-    <header className="sticky top-0 z-30 flex h-topbar shrink-0 items-center gap-3 border-b border-border bg-surface/85 px-4 backdrop-blur supports-[backdrop-filter]:bg-surface/75 lg:px-6">
-      <Button variant="ghost" size="icon-sm" className="lg:hidden" onClick={onOpenMobileNav} aria-label="Open navigation">
+    <header className="sticky top-0 z-30 flex h-topbar shrink-0 items-center gap-3 bg-navy px-4 lg:px-8">
+      <Button variant="ghost-on-dark" size="icon-sm" className="lg:hidden" onClick={onOpenMobileNav} aria-label="Open navigation">
         <Menu />
       </Button>
       <button
         type="button"
         onClick={() => setPaletteOpen(true)}
         className={cn(
-          "flex h-9 min-w-0 max-w-md flex-1 items-center gap-2.5 rounded-lg border border-border bg-surface-muted px-3 text-left text-sm text-fg-faint transition-colors",
-          "hover:border-border-strong hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "flex h-9 min-w-0 max-w-md flex-1 items-center gap-2.5 rounded-lg bg-white/[0.07] px-3 text-left text-sm text-slate-400 transition-colors",
+          "hover:bg-white/[0.11] hover:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30",
         )}
         aria-label="Search cases or run a command"
       >
-        <Search className="size-4 shrink-0 text-fg-subtle" />
+        <Search className="size-4 shrink-0 text-slate-400" />
         <span className="min-w-0 flex-1 truncate">Search cases or type a command…</span>
-        <span className="hidden shrink-0 items-center gap-0.5 sm:flex">
-          <Kbd>{isMac ? "⌘" : "Ctrl"}</Kbd>
-          <Kbd>K</Kbd>
+        <span className="hidden shrink-0 items-center gap-1 text-2xs text-slate-400 sm:flex">
+          <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-sans">{isMac ? "⌘" : "Ctrl"}</kbd>
+          <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-sans">K</kbd>
         </span>
       </button>
       <div className="ml-auto flex items-center gap-2">
@@ -162,12 +162,9 @@ function ShellFrame({ children, onTaskCreatedFromVoice, flush }: AppShellProps) 
   const router = useRouter();
   const pathname = usePathname();
   const { preview, closePreview } = useShell();
-  const [collapsed, setCollapsed] = React.useState(false);
+  // The shell only renders once the person is signed in (client side), so reading the saved choice here cannot mismatch the server.
+  const [collapsed, setCollapsed] = React.useState(() => typeof window !== "undefined" && localStorage.getItem(COLLAPSE_KEY) === "1");
   const [mobileOpen, setMobileOpen] = React.useState(false);
-
-  React.useEffect(() => {
-    setCollapsed(localStorage.getItem(COLLAPSE_KEY) === "1");
-  }, []);
   React.useEffect(() => setMobileOpen(false), [pathname]);
 
   const toggle = () => {
@@ -186,7 +183,9 @@ function ShellFrame({ children, onTaskCreatedFromVoice, flush }: AppShellProps) 
           collapsed ? "w-sidebar-collapsed" : "w-sidebar",
         )}
       >
-        <SidebarContent collapsed={collapsed} onToggle={toggle} />
+        <React.Suspense fallback={<div className="h-full bg-navy" />}>
+          <SidebarContent collapsed={collapsed} onToggle={toggle} />
+        </React.Suspense>
       </aside>
 
       {/* Mobile / tablet navigation */}
@@ -198,7 +197,9 @@ function ShellFrame({ children, onTaskCreatedFromVoice, flush }: AppShellProps) 
             aria-describedby={undefined}
           >
             <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
-            <SidebarContent collapsed={false} onNavigate={() => setMobileOpen(false)} />
+            <React.Suspense fallback={<div className="h-full bg-navy" />}>
+              <SidebarContent collapsed={false} onNavigate={() => setMobileOpen(false)} />
+            </React.Suspense>
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
@@ -206,7 +207,7 @@ function ShellFrame({ children, onTaskCreatedFromVoice, flush }: AppShellProps) 
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar onOpenMobileNav={() => setMobileOpen(true)} />
         <main id="main" className={cn("min-w-0 flex-1", !flush && "px-4 py-6 lg:px-8 lg:py-8")}>
-          {children}
+          {flush ? children : <div className="animate-in fade-in-0 duration-200">{children}</div>}
         </main>
       </div>
 

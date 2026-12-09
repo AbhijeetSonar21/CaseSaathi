@@ -16,6 +16,7 @@ from routers import (
     ai_tools,
     audit,
     auth,
+    case_map,
     cases,
     client_updates,
     consultations,
@@ -25,8 +26,11 @@ from routers import (
     handover,
     hearings,
     history,
+    home,
+    insights,
     legal_docs,
     qa,
+    roles,
     tasks,
     templates,
     translate,
@@ -127,6 +131,7 @@ app.include_router(translate.router)  # /api/languages first: static, public, no
 app.include_router(ai_tools.router)
 app.include_router(auth.router)
 app.include_router(cases.router)
+app.include_router(case_map.router)
 app.include_router(consultations.router)
 app.include_router(facts.router)
 app.include_router(hearings.router)
@@ -140,4 +145,7 @@ app.include_router(documents.router)
 app.include_router(client_updates.router)
 app.include_router(audit.router)
 app.include_router(history.router)
+app.include_router(insights.router)
+app.include_router(home.router)
 app.include_router(workspace.router)
+app.include_router(roles.router)

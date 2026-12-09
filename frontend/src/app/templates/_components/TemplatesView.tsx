@@ -6,7 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { apiFetch, downloadFile, errorMessage } from "@/lib/api";
 import { invalidate, useApi } from "@/lib/data";
 import { languageName } from "@/lib/languages";
-import { cn, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 import {
   Badge,
   Button,
@@ -47,7 +47,7 @@ const LIST = "/api/templates";
 function KindIcon({ t }: { t: TemplateSummary }) {
   const pdf = t.source_format === "pdf";
   return (
-    <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", pdf ? "bg-danger-soft text-danger" : "bg-info-soft text-info")} aria-hidden>
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-fg-muted" aria-hidden>
       {pdf ? <FileText className="size-[18px]" /> : <FileType2 className="size-[18px]" />}
     </span>
   );
@@ -55,7 +55,7 @@ function KindIcon({ t }: { t: TemplateSummary }) {
 
 /** Court formats: upload, review, rename, set as default, delete. */
 export function TemplatesView() {
-  const { user } = useAuth();
+  const { user, can } = useAuth();
   const confirm = useConfirm();
   const list = useApi<TemplateSummary[]>(LIST);
   const [uploadOpen, setUploadOpen] = React.useState(false);
@@ -71,7 +71,7 @@ export function TemplatesView() {
   // The default used to be remembered per browser; it is now a firm-wide setting on the server.
   React.useEffect(() => dropLocalFormatDefaults(), []);
 
-  const isSenior = user?.role === "senior_advocate";
+  const isSenior = can("manage_court_formats"); // may change anyone's format and choose the firm default
   const canChange = (t: TemplateSummary) => !t.is_sample && (isSenior || t.created_by === user?.id);
   /** A sample can only be made the default by a senior advocate. */
   const canSetDefault = (t: TemplateSummary) => (t.is_sample ? isSenior : canChange(t));
@@ -267,7 +267,7 @@ export function TemplatesView() {
   const table = (items: TemplateSummary[], label: string) =>
     items.length > 0 && (
       <section className="space-y-2" aria-label={label}>
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-fg-subtle">{label}</h2>
+        <h2 className="px-1 text-sm font-semibold text-fg">{label}</h2>
         <TableContainer>
           <Table className="table-fixed">
             <TableHeader>
@@ -377,9 +377,9 @@ export function TemplatesView() {
             <Input inputSize="sm" leading={<Search />} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search court formats" aria-label="Search court formats" />
           </div>
           {mine.length === 0 && !q && (
-            <Notice tone="info" title="You haven't added a format yet">
-              The samples below work for any court. Upload your own to match your court&apos;s margins, font and wording.
-            </Notice>
+            <p className="max-w-2xl text-sm text-fg-subtle">
+              <span className="font-medium text-fg-muted">You haven&apos;t added a format yet.</span> The samples below work for any court. Upload your own to match your court&apos;s margins, font and wording.
+            </p>
           )}
           {table(mine, "Your formats")}
           {table(samples, "Samples that come with CaseSaathi")}

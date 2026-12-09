@@ -93,24 +93,27 @@ _PROMPT = (
 
 
 async def _ask_cloud(query: str) -> tuple[Optional[str], list[dict[str, str]], Optional[str]]:
-    """(summary, sources, error). One call on the first healthy cloud model."""
-    models = _cloud_models()
+    """(summary, sources, error). Tries up to two healthy cloud models (the next one when a model is out of quota or overloaded)."""
+    models = _cloud_models()[:2]
     if not models or types is None:
         return None, [], BUSY
-    model = models[0]
-    try:
-        resp = await asyncio.wait_for(
-            gateway._get_client().aio.models.generate_content(
-                model=model, contents=_PROMPT.format(query=query),
-                config=types.GenerateContentConfig(tools=[types.Tool(google_search=types.GoogleSearch())], temperature=0.2),
-            ),
-            timeout=RESEARCH_TIMEOUT_S,
-        )
-    except Exception as exc:
-        info = gateway.parse_quota_error(exc)
-        if info is not None:
-            gateway._mark_quota(model, info)
-        logger.warning("web research failed on %s: %s: %s", model, type(exc).__name__, str(exc)[:200])
+    resp = None
+    for model in models:
+        try:
+            resp = await asyncio.wait_for(
+                gateway._get_client().aio.models.generate_content(
+                    model=model, contents=_PROMPT.format(query=query),
+                    config=types.GenerateContentConfig(tools=[types.Tool(google_search=types.GoogleSearch())], temperature=0.2),
+                ),
+                timeout=RESEARCH_TIMEOUT_S / len(models),
+            )
+            break
+        except Exception as exc:
+            info = gateway.parse_quota_error(exc)
+            if info is not None:
+                gateway._mark_quota(model, info)
+            logger.warning("web research failed on %s: %s: %s", model, type(exc).__name__, str(exc)[:200])
+    if resp is None:
         return None, [], BUSY
     text = (getattr(resp, "text", None) or "").strip()
     sources: list[dict[str, str]] = []

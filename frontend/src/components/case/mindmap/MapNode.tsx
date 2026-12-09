@@ -18,7 +18,7 @@ export type MapFlowNode = Node<MapNodeData, "mapNode">;
 
 const hiddenHandle: React.CSSProperties = { opacity: 0, pointerEvents: "none", width: 1, height: 1, minWidth: 1, minHeight: 1 };
 
-/** Below this zoom the text cannot be read anyway, so cards become colour tiles and the group labels carry the meaning. */
+/** Below this zoom normal card text cannot be read, so cards switch to a large one-line label (still readable zoomed out). */
 const TILE_ZOOM = 0.52;
 
 export const MapNodeView = React.memo(function MapNodeView({ data }: NodeProps<MapFlowNode>) {
@@ -74,19 +74,20 @@ export const MapNodeView = React.memo(function MapNodeView({ data }: NodeProps<M
     >
       <Handle type="target" position={Position.Top} isConnectable={false} style={hiddenHandle} />
       <Handle type="source" position={Position.Bottom} isConnectable={false} style={hiddenHandle} />
-      <div className={cn("flex items-center gap-2.5", isCase ? "px-4 py-3.5" : "px-2.5 py-2", tile && "justify-center")} style={tile ? { minHeight: isCase ? CASE_H : NODE_H } : undefined}>
+      <div className={cn("flex items-center gap-2.5", isCase ? "px-4 py-3.5" : "px-2.5 py-2", tile && isCase && "justify-center")} style={tile ? { minHeight: isCase ? CASE_H : NODE_H } : undefined}>
         <span
-          className={cn("flex shrink-0 items-center justify-center rounded-lg", isCase ? "size-10 bg-white/10" : "size-8", tile && (isCase ? "hidden" : "size-11"))}
+          className={cn("flex shrink-0 items-center justify-center rounded-lg", isCase ? "size-10 bg-white/10" : "size-8", tile && (isCase ? "hidden" : "size-9"))}
           style={isCase ? undefined : { backgroundColor: tone?.soft }}
         >
-          <Icon className={cn(isCase ? "size-5 text-white" : "size-4", tile && (isCase ? "size-8" : "size-6"))} style={isCase ? undefined : { color: tone?.accent }} strokeWidth={1.9} aria-hidden />
+          <Icon className={cn(isCase ? "size-5 text-white" : "size-4", tile && (isCase ? "size-8" : "size-5"))} style={isCase ? undefined : { color: tone?.accent }} strokeWidth={1.9} aria-hidden />
         </span>
-        <span className={cn("min-w-0 flex-1", tile && !isCase && "hidden")}>
+        <span className="min-w-0 flex-1">
           <span
             className={cn(
               "block font-medium",
               isCase ? "line-clamp-2 text-[15px] leading-5 text-white" : "line-clamp-2 text-[12.5px] leading-[16px] text-fg",
               tile && isCase && "text-[26px] font-semibold leading-8",
+              tile && !isCase && "line-clamp-2 text-[20px] font-semibold leading-[23px]",
             )}
             title={node.label}
           >

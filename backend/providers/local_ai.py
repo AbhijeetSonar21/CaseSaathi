@@ -357,12 +357,23 @@ async def _models_at(url: str) -> Optional[list[str]]:
         return None
 
 
+def _canonical(name: str) -> str:
+    """One spelling for a model reference, so the configured name and the runner's listing compare equal.
+    Docker Model Runner lists Hugging Face models as 'huggingface.co/...' although they are pulled as 'hf.co/...',
+    and may list Docker Hub models with a 'docker.io/' prefix."""
+    n = model_id(name).strip().lower()
+    for prefix, repl in (("https://", ""), ("huggingface.co/", "hf.co/"), ("docker.io/", "")):
+        if n.startswith(prefix):
+            n = repl + n[len(prefix):]
+    return n
+
+
 def _have(models: Optional[list[str]], wanted: str) -> Optional[bool]:
     if models is None or not wanted:
         return None
-    w = model_id(wanted).lower()
+    w = _canonical(wanted)
     base = w.split(":")[0]
-    return any(m.lower() == w or m.lower().split(":")[0] == base for m in models)
+    return any(_canonical(m) == w or _canonical(m).split(":")[0] == base for m in models)
 
 
 async def status() -> dict:

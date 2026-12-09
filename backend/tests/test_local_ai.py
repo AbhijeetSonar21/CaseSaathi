@@ -479,3 +479,18 @@ async def test_other_runners_cannot_be_set_up_from_the_app(runner, monkeypatch):
     assert local_ai.runner_admin_url() is None
     with pytest.raises(local_ai.LocalUnavailable):
         await local_ai.pull("gemma3")
+
+
+def test_installed_models_are_recognised_whatever_the_runner_calls_them():
+    """Docker Model Runner pulls 'hf.co/...' but lists it as 'huggingface.co/...' (and adds ':latest' to untagged
+    models); a downloaded engine must still count as installed."""
+    listed = [
+        "huggingface.co/unsloth/gemma-4-e4b-it-gguf:q4_k_m",
+        "huggingface.co/ggml-org/embeddinggemma-300m-gguf:latest",
+    ]
+    assert local_ai._have(listed, "hf.co/unsloth/gemma-4-e4b-it-gguf:q4_k_m") is True
+    assert local_ai._have(listed, "hf.co/ggml-org/embeddinggemma-300m-gguf") is True
+    assert local_ai._have(listed, "local:hf.co/ggml-org/EmbeddingGemma-300m-GGUF") is True
+    assert local_ai._have(["docker.io/ai/gemma3:latest"], "ai/gemma3") is True
+    assert local_ai._have(listed, "hf.co/someone/other-model") is False
+    assert local_ai._have(None, "ai/gemma3") is None

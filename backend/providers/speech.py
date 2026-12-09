@@ -33,7 +33,7 @@ except ImportError:  # pragma: no cover
     types = None  # type: ignore[assignment]
 
 from config import settings
-from services.languages import english_name, normalize_language, sarvam_code
+from services.languages import english_name, get_language, normalize_language, sarvam_code
 
 logger = logging.getLogger(__name__)
 
@@ -755,6 +755,16 @@ class SarvamSpeechProvider(SpeechProvider):
         if not english_only:
             calls.append(self._call_sarvam_stt(audio_bytes, mode="translate", filename=filename, language_code=sar_lang))
         outcomes = await asyncio.gather(*calls, return_exceptions=True)
+        hint_lang = get_language(hint_code) if hint_code else None
+        if hint_lang is not None and hint_lang.tier != "core" and all(isinstance(o, SarvamRequestError) for o in outcomes):
+            # An extended language the service may not take by code (Bodo, Santali...): once, let it detect the language.
+            # Core languages are never retried: there a rejection means the audio itself was refused.
+            logger.info("speech service refused language %s; retrying with automatic detection", sar_lang)
+            sar_lang = "unknown"
+            calls = [self._call_sarvam_stt(audio_bytes, mode="codemix", filename=filename, language_code=sar_lang)]
+            if not english_only:
+                calls.append(self._call_sarvam_stt(audio_bytes, mode="translate", filename=filename, language_code=sar_lang))
+            outcomes = await asyncio.gather(*calls, return_exceptions=True)
         codemix_res = outcomes[0]
         translate_res = outcomes[1] if len(outcomes) > 1 else None
 

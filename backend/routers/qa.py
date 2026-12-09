@@ -49,8 +49,8 @@ class CaseQARequest(BaseModel):
     question: str = Field(min_length=1, max_length=12000)
     # The last few turns of the conversation, so "and the previous one?" can be understood.
     history: Optional[list[QATurn]] = Field(default=None, max_length=12)
-    # Force the answer language (en, hi, mr, te, ta). Default: the language of the question.
-    language: Optional[str] = Field(default=None, max_length=5)
+    # Force the answer language: any registry code or spelling (en, hi, bn, sat, "Santali"...). Default: the question's language.
+    language: Optional[str] = Field(default=None, max_length=16)
     # Answer from this one document of the case only ("Ask this document"). 404 when it is not a document of this case.
     document_id: Optional[uuid.UUID] = None
 

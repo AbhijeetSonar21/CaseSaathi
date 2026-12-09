@@ -40,6 +40,7 @@ from schemas.ai_schemas import (
 )
 from services import ai_gateway as ai
 from services import dates as D
+from services import languages as langs
 
 logger = logging.getLogger(__name__)
 IST = ZoneInfo("Asia/Kolkata")
@@ -313,12 +314,13 @@ class CaseLLMProvider(LLMProvider):
     # ── client update, handover, documents ──────────────────────────────────
 
     async def generate_client_update(self, verified_facts, case_info, target_language) -> ClientUpdateGeneration:
-        names = {"en": "English", "hi": "Hindi (Devanagari)", "te": "Telugu", "mr": "Marathi (Devanagari)", "ta": "Tamil"}
-        lang = (target_language or "en").lower()[:2]
+        lang = langs.normalize_language(target_language, "en") or "en"
+        lg = langs.get_language(lang)
+        language_name = "English" if lang == "en" or not lg else f"{lg.name} ({lg.script} script)"
         facts = [{"id": str(f.get("id")), "statement": f.get("statement")} for f in verified_facts]
         info = {k: case_info.get(k) for k in ("client_name", "case_number", "court", "next_hearing_date") if case_info.get(k)}
         prompt = (
-            f"Write a warm, plain-language client update in {names.get(lang, 'English')}, 4 to 8 short sentences, no legal jargon.\n"
+            f"Write a warm, plain-language client update in {language_name}, 4 to 8 short sentences, no legal jargon.\n"
             "Use ONLY the verified facts and case details below. Add no claim, promise or prediction about the outcome. "
             "Say when the next hearing is if it is given. End by inviting the client to call the office.\n"
             "language is the language code; facts_used lists the ids of the facts you used.\n\n"

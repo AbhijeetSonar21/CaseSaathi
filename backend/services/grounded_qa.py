@@ -37,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from config import settings
 from models import CasePassage
 from services import ai_gateway as gateway
+from services import languages as langs
 from services import answerability
 from services import case_details
 from services import grounding
@@ -64,9 +65,64 @@ NOT_FOUND_DOC = {
     "te": "ఈ పత్రంలో కనుగొనబడలేదు.",
     "ta": "இந்த ஆவணத்தில் கிடைக்கவில்லை.",
 }
-UNSUPPORTED_LANGUAGE = ("I can read questions in English, Hindi, Marathi, Telugu and Tamil here. "
-                        "Please ask in one of these languages, or write the question in English letters.")
+UNSUPPORTED_LANGUAGE = ("In Demo Mode I can read questions in English, Hindi, Marathi, Telugu and Tamil. "
+                        "Ask in one of these, or in English letters; with the assistant on this computer or the cloud, "
+                        "questions work in all 22 scheduled languages.")
 PART_MISSING = {"en": "Not found in the records: {}.", "hi": "रिकॉर्ड में नहीं मिला: {}।", "mr": "नोंदींमध्ये आढळले नाही: {}.", "te": "రికార్డులలో కనుగొనబడలేదు: {}.", "ta": "பதிவுகளில் கிடைக்கவில்லை: {}."}
+
+# The other scheduled languages (Dogri, Bodo, Kashmiri, Manipuri, Santali fall back to English).
+OUT_OF_SCOPE['kn'] = 'ನಾನು ಈ ಪ್ರಕರಣದ ದಾಖಲೆಗಳ ಆಧಾರದ ಮೇಲೆ ಮಾತ್ರ ಉತ್ತರಿಸಬಲ್ಲೆ. ನ್ಯಾಯಾಲಯ ಏನು ತೀರ್ಪು ನೀಡುತ್ತದೆ ಎಂದು ಊಹಿಸುವುದು ಅಥವಾ ಕಾನೂನು ಸಲಹೆ ನೀಡುವುದು ನನ್ನ ಕೆಲಸವಲ್ಲ; ಅದನ್ನು ವಕೀಲರು ನಿರ್ಧರಿಸುತ್ತಾರೆ.'
+LEAD_IN['kn'] = 'ದಾಖಲೆಗಳ ಪ್ರಕಾರ: '
+NOT_FOUND_DOC['kn'] = 'ಈ ದಾಖಲೆಯಲ್ಲಿ ಕಂಡುಬಂದಿಲ್ಲ.'
+PART_MISSING['kn'] = 'ದಾಖಲೆಗಳಲ್ಲಿ ಕಂಡುಬಂದಿಲ್ಲ: {}.'
+OUT_OF_SCOPE['ml'] = 'ഈ കേസിന്റെ രേഖകളുടെ അടിസ്ഥാനത്തിൽ മാത്രമേ എനിക്ക് മറുപടി നൽകാനാകൂ. കോടതി എന്ത് വിധിക്കുമെന്ന് പ്രവചിക്കുന്നതോ നിയമോപദേശം നൽകുന്നതോ എന്റെ ജോലിയല്ല; അത് അഭിഭാഷകൻ തീരുമാനിക്കും.'
+LEAD_IN['ml'] = 'രേഖകൾ പ്രകാരം: '
+NOT_FOUND_DOC['ml'] = 'ഈ രേഖയിൽ കണ്ടെത്തിയില്ല.'
+PART_MISSING['ml'] = 'രേഖകളിൽ കണ്ടെത്തിയില്ല: {}.'
+OUT_OF_SCOPE['gu'] = 'હું ફક્ત આ કેસના રેકોર્ડના આધારે જ જવાબ આપી શકું છું. કોર્ટ શું ચુકાદો આપશે તેની આગાહી કરવી કે કાનૂની સલાહ આપવી એ મારું કામ નથી; તે વકીલ નક્કી કરશે.'
+LEAD_IN['gu'] = 'રેકોર્ડ મુજબ: '
+NOT_FOUND_DOC['gu'] = 'આ દસ્તાવેજમાં મળ્યું નથી.'
+PART_MISSING['gu'] = 'રેકોર્ડમાં મળ્યું નથી: {}.'
+OUT_OF_SCOPE['bn'] = 'আমি শুধু এই মামলার নথির ভিত্তিতেই উত্তর দিতে পারি। আদালত কী রায় দেবে তা অনুমান করা বা আইনি পরামর্শ দেওয়া আমার কাজ নয়; সেটি আইনজীবী ঠিক করবেন।'
+LEAD_IN['bn'] = 'নথি অনুযায়ী: '
+NOT_FOUND_DOC['bn'] = 'এই নথিতে পাওয়া যায়নি।'
+PART_MISSING['bn'] = 'নথিতে পাওয়া যায়নি: {}।'
+OUT_OF_SCOPE['pa'] = "ਮੈਂ ਸਿਰਫ਼ ਇਸ ਕੇਸ ਦੇ ਰਿਕਾਰਡ ਦੇ ਆਧਾਰ 'ਤੇ ਹੀ ਜਵਾਬ ਦੇ ਸਕਦਾ ਹਾਂ। ਅਦਾਲਤ ਕੀ ਫ਼ੈਸਲਾ ਦੇਵੇਗੀ, ਇਸਦਾ ਅੰਦਾਜ਼ਾ ਲਗਾਉਣਾ ਜਾਂ ਕਾਨੂੰਨੀ ਸਲਾਹ ਦੇਣਾ ਮੇਰਾ ਕੰਮ ਨਹੀਂ; ਇਹ ਵਕੀਲ ਤੈਅ ਕਰਨਗੇ।"
+LEAD_IN['pa'] = 'ਰਿਕਾਰਡ ਅਨੁਸਾਰ: '
+NOT_FOUND_DOC['pa'] = 'ਇਸ ਦਸਤਾਵੇਜ਼ ਵਿੱਚ ਨਹੀਂ ਮਿਲਿਆ।'
+PART_MISSING['pa'] = 'ਰਿਕਾਰਡ ਵਿੱਚ ਨਹੀਂ ਮਿਲਿਆ: {}।'
+OUT_OF_SCOPE['od'] = "ମୁଁ କେବଳ ଏହି ମାମଲାର ରେକର୍ଡ ଆଧାରରେ ଉତ୍ତର ଦେଇପାରିବି। କୋର୍ଟ କ'ଣ ରାୟ ଦେବେ ତାହା ଅନୁମାନ କରିବା କିମ୍ବା ଆଇନଗତ ପରାମର୍ଶ ଦେବା ମୋର କାମ ନୁହେଁ; ତାହା ଓକିଲ ସ୍ଥିର କରିବେ।"
+LEAD_IN['od'] = 'ରେକର୍ଡ ଅନୁସାରେ: '
+NOT_FOUND_DOC['od'] = 'ଏହି ଦସ୍ତାବିଜରେ ମିଳିଲା ନାହିଁ।'
+PART_MISSING['od'] = 'ରେକର୍ଡରେ ମିଳିଲା ନାହିଁ: {}।'
+OUT_OF_SCOPE['ur'] = 'میں صرف اس مقدمے کے ریکارڈ کی بنیاد پر جواب دے سکتا ہوں۔ عدالت کیا فیصلہ دے گی اس کی پیش گوئی کرنا یا قانونی مشورہ دینا میرا کام نہیں؛ یہ وکیل طے کریں گے۔'
+LEAD_IN['ur'] = 'ریکارڈ کے مطابق: '
+NOT_FOUND_DOC['ur'] = 'اس دستاویز میں نہیں ملا۔'
+PART_MISSING['ur'] = 'ریکارڈ میں نہیں ملا: {}۔'
+OUT_OF_SCOPE['as'] = "মই কেৱল এই গোচৰৰ নথিৰ ভিত্তিতহে উত্তৰ দিব পাৰোঁ। আদালতে কি ৰায় দিব সেয়া অনুমান কৰা বা আইনী পৰামৰ্শ দিয়াটো মোৰ কাম নহয়; সেয়া অধিবক্তাই সিদ্ধান্ত ল'ব।"
+LEAD_IN['as'] = 'নথি অনুসৰি: '
+NOT_FOUND_DOC['as'] = "এই নথিত পোৱা নগ'ল।"
+PART_MISSING['as'] = "নথিত পোৱা নগ'ল: {}।"
+OUT_OF_SCOPE['ne'] = 'म यो मुद्दाको अभिलेखको आधारमा मात्र जवाफ दिन सक्छु। अदालतले के फैसला गर्छ भनी अनुमान गर्ने वा कानुनी सल्लाह दिने मेरो काम होइन; त्यो अधिवक्ताले निर्णय गर्नुहुन्छ।'
+LEAD_IN['ne'] = 'अभिलेख अनुसार: '
+NOT_FOUND_DOC['ne'] = 'यस कागजातमा भेटिएन।'
+PART_MISSING['ne'] = 'अभिलेखमा भेटिएन: {}।'
+OUT_OF_SCOPE['kok'] = 'हांव फकत ह्या प्रकरणाच्या नोंदींच्या आदारान जाप दिवंक शकता. न्यायालय कसलो निकाल दितलें हाचो अदमास करप वा कायदेशीर सल्लो दिवप हें म्हजें काम न्हय; तें वकील थारायतले.'
+LEAD_IN['kok'] = 'नोंदी प्रमाण: '
+NOT_FOUND_DOC['kok'] = 'ह्या दस्तावेजांत मेळ्ळें ना.'
+PART_MISSING['kok'] = 'नोंदींनी मेळ्ळें ना: {}.'
+OUT_OF_SCOPE['mai'] = 'हम केवल एहि मोकदमाक अभिलेखक आधार पर उत्तर दऽ सकैत छी। अदालत की फैसला देत तकर अनुमान लगायब वा कानूनी सलाह देब हमर काज नहि अछि; ई अधिवक्ता तय करताह।'
+LEAD_IN['mai'] = 'अभिलेखक अनुसार: '
+NOT_FOUND_DOC['mai'] = 'एहि दस्तावेजमे नहि भेटल।'
+PART_MISSING['mai'] = 'अभिलेखमे नहि भेटल: {}।'
+OUT_OF_SCOPE['sa'] = 'अहम् अस्य अभियोगस्य अभिलेखानाम् आधारेण एव उत्तरं दातुं शक्नोमि। न्यायालयः किं निर्णेष्यति इति अनुमानं विधिपरामर्शः वा मम कार्यं न; तत् अधिवक्ता निश्चेष्यति।'
+LEAD_IN['sa'] = 'अभिलेखानुसारम्: '
+NOT_FOUND_DOC['sa'] = 'अस्मिन् प्रलेखे न प्राप्तम्।'
+PART_MISSING['sa'] = 'अभिलेखेषु न प्राप्तम्: {}।'
+OUT_OF_SCOPE['sd'] = 'مان صرف هن ڪيس جي رڪارڊ جي بنياد تي جواب ڏئي سگهان ٿو. عدالت ڇا فيصلو ڏيندي ان جو اندازو لڳائڻ يا قانوني صلاح ڏيڻ منهنجو ڪم ناهي؛ اهو وڪيل طئي ڪندو.'
+LEAD_IN['sd'] = 'رڪارڊ موجب: '
+NOT_FOUND_DOC['sd'] = 'هن دستاويز ۾ نه مليو.'
+PART_MISSING['sd'] = 'رڪارڊ ۾ نه مليو: {}.'
 
 SOURCE_LEAD = {
     "transcript": {"Client": "In consultation the client said: ", "Advocate": "In consultation the advocate said: "},
@@ -146,7 +202,8 @@ class _GradeOut(BaseModel):
 # ═══════════════════════════ small helpers ═══════════════════════════
 
 def _lang(plan: qu.QueryPlan, override: Optional[str]) -> str:
-    return (override or plan.language or "en").lower()[:2]
+    # Registry code: three-letter codes (kok, mai, sat, mni, brx, doi) must survive, and "or" means Odia ("od").
+    return langs.normalize_language(override or plan.language, "en") or "en"
 
 
 def _lead(language: str, romanised: bool) -> str:
@@ -486,14 +543,15 @@ _SYSTEM_NO_QUOTES = _SYSTEM.replace("8. In quotes, copy the supporting words exa
 
 
 def _lang_instruction(language: str, romanised: bool) -> str:
-    names = {"en": "English", "hi": "Hindi", "mr": "Marathi", "te": "Telugu", "ta": "Tamil", "kn": "Kannada", "bn": "Bengali", "gu": "Gujarati",
-             "ml": "Malayalam", "pa": "Punjabi", "or": "Odia", "ur": "Urdu"}
+    language = langs.normalize_language(language, "en") or "en"
     if language == "en":
         return "Write the answer in English."
-    name = names.get(language, language)
+    lg = langs.get_language(language)
+    name = lg.name if lg else language
     if romanised:
         return f"The question is in romanised {name} (Latin letters). Write the answer in {name} using Latin letters in the same style. Keep names, numbers and quotes as in the evidence."
-    return f"Write the answer in {name}, in {name} script. Keep names, numbers and quotes as in the evidence; do not translate the quotes."
+    script = lg.script if lg else name
+    return f"Write the answer in {name}, in {script} script. Keep names, numbers and quotes as in the evidence; do not translate the quotes."
 
 
 async def compose_answer(*, plan: qu.QueryPlan, ledger: list[LedgerItem], language: str, fix_note: Optional[str] = None,

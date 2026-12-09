@@ -24,11 +24,15 @@ _SCRIPTS: dict[str, tuple[list[tuple[int, int]], str, str]] = {
     "Knda": ([(0x0C80, 0x0CFF)], "Noto Serif Kannada", "Noto Sans Kannada"),
     "Mlym": ([(0x0D00, 0x0D7F)], "Noto Serif Malayalam", "Noto Sans Malayalam"),
     "Arab": ([(0x0600, 0x06FF), (0x0750, 0x077F), (0xFB50, 0xFDFF), (0xFE70, 0xFEFF)], "Noto Naskh Arabic", "Noto Sans Arabic"),
+    # Manipuri (Meitei) and Santali: only a sans design exists, so it serves both.
+    "Mtei": ([(0xABC0, 0xABFF), (0xAAE0, 0xAAFF)], "Noto Sans Meetei Mayek", "Noto Sans Meetei Mayek"),
+    "Olck": ([(0x1C50, 0x1C7F)], "Noto Sans Ol Chiki", "Noto Sans Ol Chiki"),
 }
 
 SCRIPT_NAMES = {
     "Deva": "Devanagari", "Beng": "Bengali", "Guru": "Gurmukhi", "Gujr": "Gujarati", "Orya": "Odia",
     "Taml": "Tamil", "Telu": "Telugu", "Knda": "Kannada", "Mlym": "Malayalam", "Arab": "Arabic",
+    "Mtei": "Meitei Mayek", "Olck": "Ol Chiki",
 }
 
 RTL_SCRIPTS = {"Arab"}
@@ -40,7 +44,7 @@ LATIN_FALLBACK = "Liberation Serif"
 def script_of_char(ch: str) -> Optional[str]:
     cp = ord(ch)
     if cp < 0x0600:
-        return None
+        return None  # Latin and the scripts before Arabic; every script handled here starts at or after it
     for code, (ranges, _serif, _sans) in _SCRIPTS.items():
         for lo, hi in ranges:
             if lo <= cp <= hi:
@@ -90,5 +94,5 @@ def is_rtl(text: str) -> bool:
 LANG_SCRIPT = {
     "hi": "Deva", "mr": "Deva", "ne": "Deva", "kok": "Deva", "mai": "Deva", "doi": "Deva", "brx": "Deva", "sa": "Deva",
     "te": "Telu", "ta": "Taml", "kn": "Knda", "ml": "Mlym", "gu": "Gujr", "bn": "Beng", "as": "Beng",
-    "pa": "Guru", "od": "Orya", "ur": "Arab", "sd": "Arab", "ks": "Arab",
+    "pa": "Guru", "od": "Orya", "ur": "Arab", "sd": "Arab", "ks": "Arab", "mni": "Mtei", "sat": "Olck",
 }

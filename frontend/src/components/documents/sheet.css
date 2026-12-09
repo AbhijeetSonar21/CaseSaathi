@@ -47,6 +47,28 @@
 .doc-sheet :lang(od-IN) {
   font-family: "Noto Sans Oriya Variable", var(--doc-font), serif;
 }
+.doc-sheet :lang(as-IN) {
+  font-family: "Noto Serif Bengali", "Noto Sans Bengali Variable", var(--doc-font), serif;
+}
+.doc-sheet :lang(ne-IN),
+.doc-sheet :lang(kok-IN),
+.doc-sheet :lang(mai-IN),
+.doc-sheet :lang(doi-IN),
+.doc-sheet :lang(brx-IN),
+.doc-sheet :lang(sa-IN) {
+  font-family: "Noto Serif Devanagari", "Noto Sans Devanagari Variable", var(--doc-font), serif;
+}
+.doc-sheet :lang(ur-IN),
+.doc-sheet :lang(sd-IN),
+.doc-sheet :lang(ks-IN) {
+  font-family: "Noto Naskh Arabic", "Noto Naskh Arabic Variable", var(--doc-font), serif;
+}
+.doc-sheet :lang(mni-IN) {
+  font-family: "Noto Sans Meetei Mayek Variable", var(--doc-font), sans-serif;
+}
+.doc-sheet :lang(sat-IN) {
+  font-family: "Noto Sans Ol Chiki Variable", var(--doc-font), sans-serif;
+}
 
 /* A block of the document */
 .doc-block {

@@ -145,7 +145,121 @@ LOCALIZED_CONSENT_COPY = {
             "எந்த பாதிப்பும் இன்றி நீங்கள் எப்போது வேண்டுமானாலும் பதிவை மறுக்கலாம்."
         ),
     },
+    "kn": {
+        "title": "ಕಕ್ಷಿದಾರರ ರೆಕಾರ್ಡಿಂಗ್ ಮತ್ತು ಲಿಪ್ಯಂತರ ಒಪ್ಪಿಗೆ",
+        "body": (
+            "ನಿಮ್ಮ ಅನುಮತಿಯೊಂದಿಗೆ, ನಿಖರವಾದ ಕಾನೂನು ಟಿಪ್ಪಣಿಗಳನ್ನು ಇಡಲು CaseSaathi ಇಂದಿನ ಕಾನೂನು ಸಮಾಲೋಚನೆಯನ್ನು ರೆಕಾರ್ಡ್ ಮಾಡಿ "
+            "ಬರಹರೂಪಕ್ಕೆ ತರುತ್ತದೆ. ಸಂಗ್ರಹಿಸಿದ ಆಡಿಯೋವನ್ನು ಈ ಅಧಿವೇಶನವನ್ನು ನಡೆಸುತ್ತಿರುವ ವಕೀಲರು ಮಾತ್ರ ಕೇಳಬಹುದು. "
+            "ನಿಮ್ಮ ಕಾನೂನು ಪ್ರಾತಿನಿಧ್ಯದ ಮೇಲೆ ಯಾವುದೇ ಪರಿಣಾಮವಿಲ್ಲದೆ ನೀವು ಯಾವಾಗ ಬೇಕಾದರೂ ರೆಕಾರ್ಡಿಂಗ್ ಅನ್ನು ನಿರಾಕರಿಸಬಹುದು."
+        ),
+    },
+    "ml": {
+        "title": "കക്ഷിയുടെ റെക്കോർഡിംഗിനും പകർത്തെഴുത്തിനുമുള്ള സമ്മതം",
+        "body": (
+            "നിങ്ങളുടെ അനുമതിയോടെ, കൃത്യമായ നിയമ കുറിപ്പുകൾ സൂക്ഷിക്കുന്നതിനായി CaseSaathi ഇന്നത്തെ നിയമ കൂടിയാലോചന റെക്കോർഡ് ചെയ്ത് "
+            "എഴുതിയെടുക്കും. സൂക്ഷിച്ചിരിക്കുന്ന ശബ്ദരേഖ ഈ സെഷൻ നടത്തുന്ന അഭിഭാഷകന് മാത്രമേ കേൾക്കാനാകൂ. "
+            "നിങ്ങളുടെ നിയമ പ്രാതിനിധ്യത്തെ ഒരു തരത്തിലും ബാധിക്കാതെ, എപ്പോൾ വേണമെങ്കിലും നിങ്ങൾക്ക് റെക്കോർഡിംഗ് നിരസിക്കാം."
+        ),
+    },
+    "gu": {
+        "title": "અસીલ રેકોર્ડિંગ અને લિપ્યંતરણ સંમતિ",
+        "body": (
+            "આપની પરવાનગીથી, ચોક્કસ કાનૂની નોંધો રાખવા માટે CaseSaathi આજની કાનૂની સલાહ-મસલતને રેકોર્ડ કરીને લખાણમાં ફેરવશે. "
+            "સાચવેલો ઓડિયો ફક્ત આ સત્ર સંભાળનાર વકીલ જ સાંભળી શકશે. "
+            "આપના કાનૂની પ્રતિનિધિત્વ પર કોઈ અસર વિના, આપ કોઈપણ સમયે રેકોર્ડિંગનો ઇનકાર કરી શકો છો."
+        ),
+    },
+    "bn": {
+        "title": "মক্কেলের রেকর্ডিং ও প্রতিলিপি সম্মতি",
+        "body": (
+            "আপনার অনুমতি নিয়ে, সঠিক আইনি নোট রাখার জন্য CaseSaathi আজকের আইনি পরামর্শ রেকর্ড করে লিখিত আকারে রাখবে। "
+            "সংরক্ষিত অডিও শুধুমাত্র এই সেশন পরিচালনাকারী আইনজীবীই শুনতে পারবেন। "
+            "আপনার আইনি প্রতিনিধিত্বে কোনো প্রভাব ছাড়াই আপনি যেকোনো সময় রেকর্ডিং প্রত্যাখ্যান করতে পারেন।"
+        ),
+    },
+    "pa": {
+        "title": "ਮੁਵੱਕਿਲ ਰਿਕਾਰਡਿੰਗ ਅਤੇ ਲਿਪੀਅੰਤਰਨ ਸਹਿਮਤੀ",
+        "body": (
+            "ਤੁਹਾਡੀ ਇਜਾਜ਼ਤ ਨਾਲ, ਸਹੀ ਕਾਨੂੰਨੀ ਨੋਟ ਰੱਖਣ ਲਈ CaseSaathi ਅੱਜ ਦੇ ਕਾਨੂੰਨੀ ਸਲਾਹ-ਮਸ਼ਵਰੇ ਨੂੰ ਰਿਕਾਰਡ ਕਰਕੇ ਲਿਖਤੀ ਰੂਪ ਵਿੱਚ ਰੱਖੇਗਾ। "
+            "ਸਾਂਭਿਆ ਗਿਆ ਆਡੀਓ ਸਿਰਫ਼ ਇਸ ਸੈਸ਼ਨ ਨੂੰ ਸੰਭਾਲਣ ਵਾਲੇ ਵਕੀਲ ਹੀ ਸੁਣ ਸਕਦੇ ਹਨ। "
+            "ਤੁਸੀਂ ਆਪਣੀ ਕਾਨੂੰਨੀ ਨੁਮਾਇੰਦਗੀ 'ਤੇ ਕਿਸੇ ਵੀ ਅਸਰ ਤੋਂ ਬਿਨਾਂ ਕਿਸੇ ਵੀ ਸਮੇਂ ਰਿਕਾਰਡਿੰਗ ਤੋਂ ਇਨਕਾਰ ਕਰ ਸਕਦੇ ਹੋ।"
+        ),
+    },
+    "od": {
+        "title": "ମକ୍କେଲଙ୍କ ରେକର୍ଡିଂ ଓ ଲିପ୍ୟନ୍ତରଣ ସମ୍ମତି",
+        "body": (
+            "ଆପଣଙ୍କ ଅନୁମତି ସହିତ, ସଠିକ୍ ଆଇନଗତ ଟିପ୍ପଣୀ ରଖିବା ପାଇଁ CaseSaathi ଆଜିର ଆଇନଗତ ପରାମର୍ଶକୁ ରେକର୍ଡ କରି ଲିଖିତ ରୂପରେ ରଖିବ। "
+            "ସଂରକ୍ଷିତ ଅଡିଓ କେବଳ ଏହି ଅଧିବେଶନ ପରିଚାଳନା କରୁଥିବା ଓକିଲ ହିଁ ଶୁଣିପାରିବେ। "
+            "ଆପଣଙ୍କ ଆଇନଗତ ପ୍ରତିନିଧିତ୍ୱ ଉପରେ କୌଣସି ପ୍ରଭାବ ନପକାଇ ଆପଣ ଯେକୌଣସି ସମୟରେ ରେକର୍ଡିଂକୁ ମନା କରିପାରିବେ।"
+        ),
+    },
+    "ur": {
+        "title": "مؤکل کی ریکارڈنگ اور تحریر کی رضامندی",
+        "body": (
+            "آپ کی اجازت سے، درست قانونی نوٹس رکھنے کے لیے CaseSaathi آج کی قانونی مشاورت کو ریکارڈ کر کے تحریری شکل میں محفوظ کرے گا۔ "
+            "محفوظ شدہ آڈیو صرف اس نشست کو سنبھالنے والے وکیل ہی سن سکتے ہیں۔ "
+            "آپ اپنی قانونی نمائندگی پر کسی اثر کے بغیر کسی بھی وقت ریکارڈنگ سے انکار کر سکتے ہیں۔"
+        ),
+    },
+    "as": {
+        "title": "মক্কেলৰ ৰেকৰ্ডিং আৰু প্ৰতিলিপিৰ সন্মতি",
+        "body": (
+            "আপোনাৰ অনুমতি সাপেক্ষে, সঠিক আইনী টোকা ৰাখিবলৈ CaseSaathi-এ আজিৰ আইনী পৰামৰ্শ ৰেকৰ্ড কৰি লিখিত ৰূপত ৰাখিব। "
+            "সংৰক্ষিত অডিঅ' কেৱল এই অধিৱেশন পৰিচালনা কৰা অধিবক্তাইহে শুনিব পাৰিব। "
+            "আপোনাৰ আইনী প্ৰতিনিধিত্বত কোনো প্ৰভাৱ নপৰাকৈ আপুনি যিকোনো সময়ত ৰেকৰ্ডিং অস্বীকাৰ কৰিব পাৰে।"
+        ),
+    },
+    "ne": {
+        "title": "सेवाग्राहीको रेकर्डिङ तथा प्रतिलिपि सहमति",
+        "body": (
+            "तपाईंको अनुमतिमा, सही कानुनी टिपोट राख्न CaseSaathi ले आजको कानुनी परामर्श रेकर्ड गरी लिखित रूपमा राख्नेछ। "
+            "सुरक्षित गरिएको अडियो यो सत्र सञ्चालन गर्ने अधिवक्ताले मात्र सुन्न सक्नुहुन्छ। "
+            "तपाईंको कानुनी प्रतिनिधित्वमा कुनै असर नपर्ने गरी तपाईं जुनसुकै बेला रेकर्डिङ अस्वीकार गर्न सक्नुहुन्छ।"
+        ),
+    },
+    "kok": {
+        "title": "अशिलाचें रेकॉर्डिंग आनी लिप्यंतरण संमती",
+        "body": (
+            "तुमच्या परवानगेन, अचूक कायदेशीर नोंदी दवरपाक CaseSaathi आयच्या कायदेशीर सल्लो-मसलतीचें रेकॉर्डिंग करून ती बरपावळींत दवरतलें. "
+            "सांबाळून दवरिल्लो ऑडियो फकत ह्या सत्राचें काम पळोवपी वकीलूच आयकूंक शकता. "
+            "तुमच्या कायदेशीर प्रतिनिधित्वाचेर कसलोच परिणाम जायनासतना तुमी खंयच्याय वेळार रेकॉर्डिंगाक नकार दिवंक शकतात."
+        ),
+    },
+    "mai": {
+        "title": "मुवक्किलक रिकॉर्डिंग आ प्रतिलिपि सहमति",
+        "body": (
+            "अहाँक अनुमतिसँ, सही कानूनी टिप्पणी रखबाक लेल CaseSaathi आजुक कानूनी परामर्शकेँ रिकॉर्ड कए लिखित रूपमे राखत। "
+            "सुरक्षित ऑडियो केवल एहि सत्रक संचालन करएबला अधिवक्ता टा सुनि सकैत छथि। "
+            "अहाँ अपन कानूनी प्रतिनिधित्व पर कोनो प्रभाव बिना कोनो समय रिकॉर्डिंगसँ मना कए सकैत छी।"
+        ),
+    },
+    "sa": {
+        "title": "पक्षकारस्य ध्वनिमुद्रणस्य लिप्यन्तरणस्य च सम्मतिः",
+        "body": (
+            "भवतः अनुमत्या, समीचीनानि विधिसम्बद्धानि टिप्पणानि रक्षितुं CaseSaathi अद्यतनं विधिपरामर्शं ध्वनिमुद्रय्य लिखितरूपेण रक्षिष्यति। "
+            "रक्षितं ध्वनिमुद्रणम् अस्य सत्रस्य सञ्चालकः अधिवक्ता एव श्रोतुं शक्नोति। "
+            "भवतः विधिप्रतिनिधित्वे कमपि प्रभावं विना भवान् कदापि ध्वनिमुद्रणं निराकर्तुं शक्नोति।"
+        ),
+    },
+    "sd": {
+        "title": "موڪل جي رڪارڊنگ ۽ لکت جي رضامندي",
+        "body": (
+            "اوهان جي اجازت سان، درست قانوني نوٽس رکڻ لاءِ CaseSaathi اڄوڪي قانوني صلاح مشوري کي رڪارڊ ڪري لکت ۾ محفوظ ڪندو. "
+            "محفوظ ٿيل آڊيو صرف هن سيشن کي سنڀاليندڙ وڪيل ئي ٻڌي سگهي ٿو. "
+            "اوهان پنهنجي قانوني نمائندگي تي ڪنهن به اثر کان سواءِ ڪنهن به وقت رڪارڊنگ کان انڪار ڪري سگهو ٿا."
+        ),
+    },
 }
+# Dogri, Bodo, Kashmiri, Manipuri (Meitei) and Santali have no written wording yet: the English notice is shown and
+# read out in the client's language (the consultation is still recorded with the client's language).
+
+
+def _consent_language(value: Optional[str]) -> str:
+    """Any of the 22 scheduled languages or English, in any spelling ("bn", "bn-IN", "Bengali"); 400 otherwise."""
+    code = langs.normalize_language(value or "en")
+    if not code:
+        raise HTTPException(status_code=400, detail="Choose a language for the consent notice.")
+    return code
 
 
 ChangeSource = Literal["manual", "voice", "selection_edit", "ai"]
@@ -308,7 +422,7 @@ def _serialize_consultation(c: Consultation, current_user_id: uuid.UUID) -> dict
 
 @router.get("/api/consultations/consent-copy")
 async def get_consent_copy():
-    """Return localized consent disclosures in EN, HI, TE, MR, and TA."""
+    """Consent notices by language. A language missing here still works: the English notice is read out in it."""
     return LOCALIZED_CONSENT_COPY
 
 
@@ -458,12 +572,7 @@ async def create_consultation(
     """
     await verify_case_access(session, case_id, current_user)
 
-    language = (payload.consent_language or "en").strip().lower()
-    if language not in LOCALIZED_CONSENT_COPY:
-        raise HTTPException(
-            status_code=400,
-            detail="The consent notice is available in English, Hindi, Marathi, Telugu and Tamil.",
-        )
+    language = _consent_language(payload.consent_language)
 
     now_utc = datetime.now(timezone.utc)
     if payload.session_type == ConsultationType.DICTATION:
@@ -526,12 +635,7 @@ async def update_consultation_consent(
       closed and the response offers advocate dictation instead.
     """
     consult = await _load_consultation(session, consultation_id, current_user)
-    language = (payload.consent_language or "en").strip().lower()
-    if language not in LOCALIZED_CONSENT_COPY:
-        raise HTTPException(
-            status_code=400,
-            detail="The consent notice is available in English, Hindi, Marathi, Telugu and Tamil.",
-        )
+    language = _consent_language(payload.consent_language)
     wanted = payload.consent_status
     if wanted == ConsentStatus.PENDING:
         raise HTTPException(status_code=400, detail="Choose whether the client agrees or declines.")

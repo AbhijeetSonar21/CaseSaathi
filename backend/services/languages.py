@@ -12,7 +12,7 @@ accepted as an alias). Sarvam BCP-47 codes are "<code>-IN".
 Tiers:
   core      the 11 languages (10 Indian + English) supported end to end: speech, translation
             (both Sarvam models) and the full UI. Benchmarked and fixture-covered for Demo Mode.
-  extended  the other scheduled languages. Translation runs on Sarvam's sarvam-translate model
+  extended  the other languages of the Eighth Schedule (all 22 scheduled languages are listed). Translation runs on Sarvam's sarvam-translate model
             (or Gemini); speech is accepted by Sarvam's speech endpoint per its documentation.
 """
 
@@ -143,6 +143,13 @@ _ALIASES: dict[str, str] = {
     "kashmiri": "ks",
     "sindhi": "sd",
     "santali": "sat",
+    "santhali": "sat",
+    "santal": "sat",
+    "ol chiki": "sat",
+    "meetei": "mni",
+    "meitei mayek": "mni",
+    "boro": "brx",
+    "asamiya": "as",
     "maithili": "mai",
     "nepali": "ne",
     "sanskrit": "sa",
@@ -299,6 +306,12 @@ _HINDI_MARKERS = {
 }
 
 
+# Letters only one language of a shared script uses.
+_ASSAMESE_LETTERS = re.compile("[\u09f0\u09f1]")  # ৰ ৱ
+_SINDHI_LETTERS = re.compile("[\u0683\u0684\u0687\u068a\u068c\u068d\u068f\u067a\u067b\u067d\u067f\u0680\u0699\u06aa\u06b1\u06b3]")
+_KASHMIRI_LETTERS = re.compile("[\u0620\u0672\u0673\u06c4]")  # ؠ ٲ ٳ ۄ
+
+
 def script_of(ch: str) -> Optional[str]:
     cp = ord(ch)
     for lo, hi, name in _SCRIPT_RANGES:
@@ -328,8 +341,10 @@ def guess_language_by_script(text: str) -> Optional[str]:
     total_indic = sum(v for k, v in counts.items() if k != "Latn")
     if total_indic == 0:
         return None  # Latin only: caller decides between English and romanised text
+    if script == "Beng" and _ASSAMESE_LETTERS.search(text):
+        return "as"  # ৰ and ৱ are written only in Assamese
     if script in _SCRIPT_TO_LANG:
-        # Bengali script also writes Assamese; default to Bengali.
+        # Bengali script also writes Assamese and Manipuri; without Assamese-only letters, Bengali.
         return _SCRIPT_TO_LANG[script]
     if script == "Deva":
         words = set(re.findall(r"[ऀ-ॿ]+", text))
@@ -337,6 +352,10 @@ def guess_language_by_script(text: str) -> Optional[str]:
         hi = len(words & _HINDI_MARKERS)
         return "mr" if mr > hi else "hi"
     if script == "Arab":
+        if _KASHMIRI_LETTERS.search(text):
+            return "ks"
+        if _SINDHI_LETTERS.search(text):
+            return "sd"
         return "ur"
     return None
 

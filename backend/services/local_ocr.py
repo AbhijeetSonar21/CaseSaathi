@@ -6,7 +6,7 @@ an unreadable page yields little or nothing, which the upload flow already label
 
 Script first, then language: Tesseract's orientation-and-script detection (OSD) names the page's script, and the
 page is read with that script's languages plus English (legal papers mix English terms into Indian-language text).
-Reading every page with all eleven languages at once would be slower and less accurate.
+Reading every page with every language at once would be slower and less accurate.
 """
 
 from __future__ import annotations
@@ -35,10 +35,21 @@ SCRIPT_LANGS: dict[str, str] = {
     "Arabic": "urd+eng",
     "Latin": "eng",
 }
-# Case language (registry code) -> languages, used when script detection is inconclusive.
+# Case language (registry code) -> languages. Used when script detection is inconclusive, and when the page's script is
+# the case language's own script (so a Nepali or Sanskrit page is read with that language's data, not Hindi's).
+# Konkani, Maithili, Dogri and Bodo have no Tesseract data of their own: the nearest Devanagari languages read them.
+# Kashmiri is read with Urdu's data, Manipuri in Bengali script with Bengali's; Ol Chiki (Santali) and Meitei Mayek
+# have no Tesseract data, so such pages need the cloud reader.
 LANG_HINTS: dict[str, str] = {
     "hi": "hin+eng", "mr": "mar+hin+eng", "te": "tel+eng", "ta": "tam+eng", "kn": "kan+eng", "ml": "mal+eng",
     "bn": "ben+eng", "gu": "guj+eng", "pa": "pan+eng", "od": "ori+eng", "or": "ori+eng", "ur": "urd+eng", "en": "eng",
+    "as": "asm+ben+eng", "ne": "nep+hin+eng", "sa": "san+hin+eng", "kok": "mar+hin+eng", "mai": "hin+nep+eng",
+    "doi": "hin+eng", "brx": "hin+eng", "sd": "snd+urd+eng", "ks": "urd+eng", "mni": "ben+eng",
+}
+# Which OSD script each case language is written in (for the rule above).
+_HINT_SCRIPT: dict[str, str] = {
+    **{c: "Devanagari" for c in ("hi", "mr", "ne", "sa", "kok", "mai", "doi", "brx")},
+    "as": "Bengali", "bn": "Bengali", "mni": "Bengali", "ur": "Arabic", "sd": "Arabic", "ks": "Arabic",
 }
 MAX_PAGES = 20
 PAGE_TIMEOUT_S = 60.0
@@ -96,8 +107,18 @@ async def detect_script(image_path: str) -> Optional[str]:
     return m.group(1)
 
 
+def _hint_code(hint: Optional[str]) -> str:
+    from services.languages import normalize_language
+
+    return normalize_language(hint) or ""
+
+
 def _langs(script: Optional[str], hint: Optional[str]) -> str:
-    wanted = SCRIPT_LANGS.get(script or "") or LANG_HINTS.get((hint or "").lower()) or "eng"
+    code = _hint_code(hint)
+    if script and _HINT_SCRIPT.get(code) == script:
+        wanted = LANG_HINTS[code]
+    else:
+        wanted = SCRIPT_LANGS.get(script or "") or LANG_HINTS.get(code) or "eng"
     have = installed_languages()
     if have:
         kept = [l for l in wanted.split("+") if l in have]
@@ -130,7 +151,7 @@ async def _best_languages(path: str, lang_hint: Optional[str]) -> str:
     """Script detection needs a fair amount of text and gives up on short pages. Then read the page once per script
     (in parallel) and keep the languages that read it with the highest confidence."""
     candidates: list[str] = []
-    for langs in [LANG_HINTS.get((lang_hint or "").lower(), ""), *SCRIPT_LANGS.values()]:
+    for langs in [LANG_HINTS.get(_hint_code(lang_hint), ""), *SCRIPT_LANGS.values()]:
         langs = _langs_installed(langs)
         if langs and langs not in candidates:
             candidates.append(langs)

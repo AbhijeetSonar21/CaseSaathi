@@ -121,6 +121,16 @@ _LABELS: dict[str, dict[str, str]] = {
     "bn": {"versus": "বনাম", "place": "স্থান", "date": "তারিখ", "deponent": "হলফনামাকারী", "verification": "সত্যাপন", "prayer": "প্রার্থনা", "annexures": "সংযুক্ত নথির তালিকা", "affidavit": "হলফনামা", "vakalatnama": "ওকালতনামা"},
     "pa": {"versus": "ਬਨਾਮ", "place": "ਸਥਾਨ", "date": "ਮਿਤੀ", "deponent": "ਹਲਫ਼ਨਾਮਾ ਕਰਤਾ", "verification": "ਤਸਦੀਕ", "prayer": "ਬੇਨਤੀ", "annexures": "ਨੱਥੀ ਦਸਤਾਵੇਜ਼ਾਂ ਦੀ ਸੂਚੀ", "affidavit": "ਹਲਫ਼ਨਾਮਾ", "vakalatnama": "ਵਕਾਲਤਨਾਮਾ"},
     "od": {"versus": "ବିରୁଦ୍ଧରେ", "place": "ସ୍ଥାନ", "date": "ତାରିଖ", "deponent": "ଶପଥକାରୀ", "verification": "ଯାଞ୍ଚ", "prayer": "ପ୍ରାର୍ଥନା", "annexures": "ସଂଲଗ୍ନ ଦସ୍ତାବିଜ ତାଲିକା", "affidavit": "ଶପଥପତ୍ର", "vakalatnama": "ଓକିଲାତନାମା"},
+    # Other scheduled languages: short labels (Bodo, Manipuri and Santali fall back to English labels).
+    "ur": {"versus": "بنام", "place": "مقام", "date": "تاریخ", "deponent": "حلف دہندہ", "verification": "تصدیق", "prayer": "استدعا", "annexures": "منسلکہ دستاویزات کی فہرست", "affidavit": "حلف نامہ", "vakalatnama": "وکالت نامہ"},
+    "as": {"versus": "বনাম", "place": "স্থান", "date": "তাৰিখ", "deponent": "শপতকাৰী", "verification": "সত্যাপন", "prayer": "প্ৰাৰ্থনা", "annexures": "সংলগ্ন নথিৰ তালিকা", "affidavit": "শপতপত্ৰ", "vakalatnama": "ওকালতনামা"},
+    "ne": {"versus": "विरुद्ध", "place": "स्थान", "date": "मिति", "deponent": "शपथकर्ता", "verification": "प्रमाणीकरण", "prayer": "प्रार्थना", "annexures": "संलग्न कागजातको सूची", "affidavit": "शपथपत्र", "vakalatnama": "वकालतनामा"},
+    "kok": {"versus": "विरुद्ध", "place": "सुवात", "date": "तारीख", "deponent": "प्रतिज्ञापत्रकार", "verification": "पडताळणी", "prayer": "विनंती", "annexures": "जोडिल्ल्या दस्तावेजांची वळेरी", "affidavit": "प्रतिज्ञापत्र", "vakalatnama": "वकालतनामो"},
+    "mai": {"versus": "बनाम", "place": "स्थान", "date": "तिथि", "deponent": "शपथकर्ता", "verification": "सत्यापन", "prayer": "प्रार्थना", "annexures": "संलग्न दस्तावेजक सूची", "affidavit": "शपथ-पत्र", "vakalatnama": "वकालतनामा"},
+    "doi": {"versus": "बनाम", "place": "थाहर", "date": "तरीक", "deponent": "शपथकर्ता", "verification": "तस्दीक", "prayer": "अर्ज़", "annexures": "नत्थी दस्तावेज़ें दी सूची", "affidavit": "हलफ़नामा", "vakalatnama": "वकालतनामा"},
+    "sa": {"versus": "विरुद्धम्", "place": "स्थानम्", "date": "दिनाङ्कः", "deponent": "शपथकर्ता", "verification": "सत्यापनम्", "prayer": "प्रार्थना", "annexures": "संलग्नप्रलेखानां सूची", "affidavit": "शपथपत्रम्", "vakalatnama": "वकालतनामा"},
+    "sd": {"versus": "بنام", "place": "هنڌ", "date": "تاريخ", "deponent": "حلف ڏيندڙ", "verification": "تصديق", "prayer": "گذارش", "annexures": "شامل دستاويزن جي فهرست", "affidavit": "حلف نامو", "vakalatnama": "وڪالت نامو"},
+    "ks": {"versus": "بنام", "place": "جاے", "date": "تاریخ", "deponent": "حلف دہندہ", "verification": "تصدیق", "prayer": "استدعا", "annexures": "منسلکہ دستاویزات", "affidavit": "حلف نامہ", "vakalatnama": "وکالت نامہ"},
 }
 
 # ──────────────────────────────── party roles ────────────────────────────────

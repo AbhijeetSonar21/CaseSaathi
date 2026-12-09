@@ -21,14 +21,16 @@ RUN apt-get update && \
     fc-cache -f && \
     rm -rf /var/lib/apt/lists/*
 
-# Reading scanned pages on this computer: Tesseract with the Indian-language data (Devanagari for Hindi and
-# Marathi, Telugu, Tamil, Kannada, Malayalam, Bengali, Gujarati, Punjabi, Odia, Urdu) plus English and script
-# detection. Used when no cloud reader is configured or it fails.
+# Reading scanned pages on this computer: Tesseract with the Indian-language data (Hindi, Marathi, Nepali, Sanskrit,
+# Telugu, Tamil, Kannada, Malayalam, Bengali, Assamese, Gujarati, Punjabi, Odia, Urdu, Sindhi) plus English and script
+# detection; the other scheduled languages are read with the nearest of these (see services/local_ocr.py). Used when
+# no cloud reader is configured or it fails.
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         tesseract-ocr tesseract-ocr-eng tesseract-ocr-osd \
         tesseract-ocr-hin tesseract-ocr-mar tesseract-ocr-tel tesseract-ocr-tam tesseract-ocr-kan \
-        tesseract-ocr-mal tesseract-ocr-ben tesseract-ocr-guj tesseract-ocr-pan tesseract-ocr-ori tesseract-ocr-urd && \
+        tesseract-ocr-mal tesseract-ocr-ben tesseract-ocr-guj tesseract-ocr-pan tesseract-ocr-ori tesseract-ocr-urd \
+        tesseract-ocr-asm tesseract-ocr-nep tesseract-ocr-san tesseract-ocr-snd && \
     rm -rf /var/lib/apt/lists/*
 
 # Install Python dependencies

@@ -379,7 +379,7 @@ def _prepare_images_for_ocr(data: bytes, ext: str) -> list[tuple[bytes, str]]:
         return [(data, mime)] if len(data) <= OCR_PDF_MAX_BYTES and ext not in (".tif", ".tiff") else []
 
 
-async def extract_document_text(data: bytes, ext: str) -> Extracted:
+async def extract_document_text(data: bytes, ext: str, lang_hint: Optional[str] = None) -> Extracted:
     """Turn an uploaded file into text. Never fabricates: unreadable files get a labelled placeholder."""
     kind = _TYPES[ext][0]
 
@@ -397,7 +397,7 @@ async def extract_document_text(data: bytes, ext: str) -> Extracted:
         if scanned and len(data) <= OCR_PDF_MAX_BYTES:
             ocr = await _gemini_transcribe(data, "application/pdf", pdf=True)
             if not ocr and settings.has_local_ocr:
-                ocr = _clean_ocr_text(await local_ocr.read_pdf(data))
+                ocr = _clean_ocr_text(await local_ocr.read_pdf(data, lang_hint=lang_hint))
             if ocr:
                 return Extracted(ocr, "ocr")
         if digital.strip():
@@ -412,7 +412,7 @@ async def extract_document_text(data: bytes, ext: str) -> Extracted:
     for idx, (frame_bytes, frame_mime) in enumerate(frames):
         piece = await _gemini_transcribe(frame_bytes, frame_mime, pdf=False)
         if not piece and settings.has_local_ocr:
-            piece = _clean_ocr_text(await local_ocr.read_image(frame_bytes))
+            piece = _clean_ocr_text(await local_ocr.read_image(frame_bytes, lang_hint=lang_hint))
         if piece:
             parts.append(f"[Page {idx + 1}] {piece}" if len(frames) > 1 else piece)
     if parts:
@@ -578,7 +578,9 @@ async def upload_case_document(
     session: AsyncSession = Depends(get_session),
 ):
     """Upload a PDF, image, Word (.docx) or text/CSV file, read its text and index it for Case Q&A."""
-    await verify_case_access(session, case_id, current_user)
+    case = await verify_case_access(session, case_id, current_user)
+    # The client's language helps page reading pick between languages that share a script (Hindi, Nepali, Konkani...).
+    lang_hint = (case.client.language if case.client else None) or case.language
 
     max_bytes = int(settings.MAX_DOCUMENT_UPLOAD_MB) * 1024 * 1024
     declared = request.headers.get("content-length")
@@ -601,7 +603,7 @@ async def upload_case_document(
     if not os.path.splitext(display_name)[1]:
         display_name = f"{display_name}{ext}"
 
-    extracted = await extract_document_text(file_bytes, ext)
+    extracted = await extract_document_text(file_bytes, ext, lang_hint=lang_hint)
     language = detect_text_language(extracted.text) if extracted.readable else None
 
     saved_path = await storage.save_document(

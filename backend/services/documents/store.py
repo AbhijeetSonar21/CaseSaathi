@@ -53,7 +53,8 @@ STATE_VERSION = 1
 FONT_STACK = (
     '"Times New Roman", "Liberation Serif", "Noto Serif", "Noto Serif Devanagari", "Noto Serif Telugu", '
     '"Noto Serif Tamil", "Noto Serif Kannada", "Noto Serif Malayalam", "Noto Serif Gujarati", '
-    '"Noto Serif Bengali", "Noto Serif Gurmukhi", "Noto Sans Oriya", "Noto Naskh Arabic", serif'
+    '"Noto Serif Bengali", "Noto Serif Gurmukhi", "Noto Sans Oriya", "Noto Naskh Arabic", '
+    '"Noto Sans Meetei Mayek", "Noto Sans Ol Chiki", serif'
 )
 
 

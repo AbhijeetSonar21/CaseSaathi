@@ -295,4 +295,13 @@ export const PLACE_DATE: Record<string, { place: string; date: string }> = {
   bn: { place: "স্থান", date: "তারিখ" },
   pa: { place: "ਸਥਾਨ", date: "ਮਿਤੀ" },
   od: { place: "ସ୍ଥାନ", date: "ତାରିଖ" },
+  ur: { place: "مقام", date: "تاریخ" },
+  as: { place: "স্থান", date: "তাৰিখ" },
+  ne: { place: "स्थान", date: "मिति" },
+  kok: { place: "सुवात", date: "तारीख" },
+  mai: { place: "स्थान", date: "तिथि" },
+  doi: { place: "थाहर", date: "तरीक" },
+  sa: { place: "स्थानम्", date: "दिनाङ्कः" },
+  sd: { place: "هنڌ", date: "تاريخ" },
+  ks: { place: "جاے", date: "تاریخ" },
 };

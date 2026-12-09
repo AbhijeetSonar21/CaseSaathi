@@ -30,6 +30,7 @@ from schemas.ai_schemas import (
     VoiceCommandExtraction,
 )
 from services import dates as D
+from services import languages as langs
 from services.query_lexicon import split_sentences
 
 NOT_STATED = "Not stated in this consultation."
@@ -803,7 +804,7 @@ _UPDATE_TEMPLATES = {
 
 
 def client_update(verified_facts: list[dict[str, Any]], case_info: dict[str, Any], target_language: str) -> ClientUpdateGeneration:
-    lang = (target_language or "en").lower()[:2]
+    lang = langs.normalize_language(target_language, "en") or "en"
     if lang not in _UPDATE_TEMPLATES:
         lang = "en"
     facts = "\n".join(f"• {f['statement']}" for f in verified_facts[:5]) or "• (No facts have been verified yet.)"

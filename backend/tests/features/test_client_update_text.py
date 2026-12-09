@@ -43,7 +43,7 @@ def test_every_core_language_has_twelve_months_in_its_own_script():
 
 
 def test_a_language_without_a_month_table_falls_back_to_english_names_not_iso():
-    assert CT.format_date(D, "ur") == "22 December 2026"
+    assert CT.format_date(D, "sat") == "22 December 2026"  # Santali (Ol Chiki) has no month table here
     assert CT.format_date(D, "zz-unknown") == "22 December 2026"
 
 

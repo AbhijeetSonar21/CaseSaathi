@@ -67,7 +67,7 @@ Free, open models, chosen for Indian-language quality:
 | Search across languages | EmbeddingGemma 300M (768-dimension vectors, same columns as the cloud ones) | 0.3 GB |
 | Speech to text, 22 Indian languages | AI4Bharat IndicConformer (MIT), one pack per language; Hindi, Marathi, Telugu and English are fetched during set-up, the rest on first use | 0.14 GB per language |
 | Speech to text, English | NVIDIA Parakeet TDT 0.6B v2 | 0.65 GB |
-| Reading scanned pages and photos | Tesseract with Hindi, Marathi, Telugu, Tamil, Kannada, Malayalam, Bengali, Gujarati, Punjabi, Odia, Urdu and English data (in the backend image) | 0.13 GB |
+| Reading scanned pages and photos | Tesseract with Hindi, Marathi, Nepali, Sanskrit, Telugu, Tamil, Kannada, Malayalam, Bengali, Assamese, Gujarati, Punjabi, Odia, Urdu, Sindhi and English data (in the backend image); Konkani, Maithili, Dogri, Bodo, Kashmiri and Bengali-script Manipuri are read with the nearest of these. Ol Chiki (Santali) and Meitei Mayek pages need the cloud reader | 0.15 GB |
 | Translation, any language to any other | the writing engine through the same checked pipeline (numbers, names and legal terms are protected and verified); optionally a dedicated model, see `LOCAL_TRANSLATE_MODEL` | — |
 
 Recommended: an Apple Silicon Mac or a PC with an NVIDIA GPU, 16 GB of memory and 10 GB of free disk. Without a GPU

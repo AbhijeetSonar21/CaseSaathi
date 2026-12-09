@@ -11,9 +11,10 @@ export interface Language {
   script: string;
   supports_speech: boolean;
   supports_translation: boolean;
+  rtl?: boolean; // written right to left (Urdu, Sindhi, Kashmiri)
 }
 
-/** Offline fallback. The server list (GET /api/languages) is the source of truth when available. */
+/** Offline fallback: English and the 22 languages of the Eighth Schedule. The server list (GET /api/languages) is the source of truth. */
 export const FALLBACK_LANGUAGES: Language[] = [
   { code: "en", bcp47: "en-IN", name: "English", native: "English", script: "Latin", supports_speech: true, supports_translation: true },
   { code: "hi", bcp47: "hi-IN", name: "Hindi", native: "हिन्दी", script: "Devanagari", supports_speech: true, supports_translation: true },
@@ -26,6 +27,18 @@ export const FALLBACK_LANGUAGES: Language[] = [
   { code: "bn", bcp47: "bn-IN", name: "Bengali", native: "বাংলা", script: "Bengali", supports_speech: true, supports_translation: true },
   { code: "pa", bcp47: "pa-IN", name: "Punjabi", native: "ਪੰਜਾਬੀ", script: "Gurmukhi", supports_speech: true, supports_translation: true },
   { code: "od", bcp47: "od-IN", name: "Odia", native: "ଓଡ଼ିଆ", script: "Odia", supports_speech: true, supports_translation: true },
+  { code: "ur", bcp47: "ur-IN", name: "Urdu", native: "اردو", script: "Perso-Arabic", supports_speech: true, supports_translation: true, rtl: true },
+  { code: "as", bcp47: "as-IN", name: "Assamese", native: "অসমীয়া", script: "Bengali-Assamese", supports_speech: true, supports_translation: true },
+  { code: "ne", bcp47: "ne-IN", name: "Nepali", native: "नेपाली", script: "Devanagari", supports_speech: true, supports_translation: true },
+  { code: "kok", bcp47: "kok-IN", name: "Konkani", native: "कोंकणी", script: "Devanagari", supports_speech: true, supports_translation: true },
+  { code: "mai", bcp47: "mai-IN", name: "Maithili", native: "मैथिली", script: "Devanagari", supports_speech: true, supports_translation: true },
+  { code: "doi", bcp47: "doi-IN", name: "Dogri", native: "डोगरी", script: "Devanagari", supports_speech: true, supports_translation: true },
+  { code: "brx", bcp47: "brx-IN", name: "Bodo", native: "बड़ो", script: "Devanagari", supports_speech: true, supports_translation: true },
+  { code: "sa", bcp47: "sa-IN", name: "Sanskrit", native: "संस्कृतम्", script: "Devanagari", supports_speech: true, supports_translation: true },
+  { code: "sd", bcp47: "sd-IN", name: "Sindhi", native: "سنڌي", script: "Perso-Arabic", supports_speech: true, supports_translation: true, rtl: true },
+  { code: "ks", bcp47: "ks-IN", name: "Kashmiri", native: "کٲشُر", script: "Perso-Arabic", supports_speech: true, supports_translation: true, rtl: true },
+  { code: "mni", bcp47: "mni-IN", name: "Manipuri (Meitei)", native: "ꯃꯅꯤꯄꯨꯔꯤ", script: "Meitei Mayek", supports_speech: true, supports_translation: true },
+  { code: "sat", bcp47: "sat-IN", name: "Santali", native: "ᱥᱟᱱᱛᱟᱲᱤ", script: "Ol Chiki", supports_speech: true, supports_translation: true },
 ];
 
 let cache: Language[] | null = null;
@@ -74,8 +87,11 @@ export function normalizeLanguage(value?: string | null): string {
     list.find((l) => l.bcp47.toLowerCase() === lower) ||
     list.find((l) => l.name.toLowerCase() === lower) ||
     list.find((l) => l.native === v) ||
+    list.find((l) => l.name.split(" (")[0].toLowerCase() === lower) ||
     list.find((l) => lower.startsWith(l.code + "-"));
   if (lower === "or" || lower === "or-in") return "od";
+  if (lower === "santhali" || lower === "santal") return "sat";
+  if (lower === "manipuri" || lower === "meitei") return "mni";
   return hit ? hit.code : lower;
 }
 

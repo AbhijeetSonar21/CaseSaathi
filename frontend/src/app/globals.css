@@ -8,6 +8,9 @@
 @import "@fontsource-variable/noto-sans-bengali";
 @import "@fontsource-variable/noto-sans-gurmukhi";
 @import "@fontsource-variable/noto-sans-oriya";
+@import "@fontsource-variable/noto-naskh-arabic";
+@import "@fontsource-variable/noto-sans-ol-chiki";
+@import "@fontsource-variable/noto-sans-meetei-mayek";
 
 @tailwind base;
 @tailwind components;
@@ -200,4 +203,17 @@
   .no-print {
     display: none !important;
   }
+}
+
+/* Urdu, Sindhi and Kashmiri are written right to left. Each paragraph takes its direction from its own first letter,
+   so an English line inside stays left to right; typed text in any box does the same. */
+:lang(ur),
+:lang(sd),
+:lang(ks) {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+textarea,
+[contenteditable="true"] {
+  unicode-bidi: plaintext;
 }

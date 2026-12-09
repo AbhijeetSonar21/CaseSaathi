@@ -225,6 +225,10 @@ _SCRIPT_FONTS = [
     ((0x0C00, 0x0C7F), "Noto Sans Telugu"),
     ((0x0C80, 0x0CFF), "Noto Sans Kannada"),
     ((0x0D00, 0x0D7F), "Noto Sans Malayalam"),
+    ((0x0600, 0x06FF), "Noto Naskh Arabic"),
+    ((0x0750, 0x077F), "Noto Naskh Arabic"),
+    ((0xABC0, 0xABFF), "Noto Sans Meetei Mayek"),
+    ((0x1C50, 0x1C7F), "Noto Sans Ol Chiki"),
 ]
 
 

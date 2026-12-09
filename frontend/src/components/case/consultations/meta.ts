@@ -203,7 +203,8 @@ export function languageFromLabel(label?: string | null): string {
   return normalizeLanguage(first);
 }
 
-const NON_LATIN = /[ऀ-෿਀-૿଀-୿஀-௿ఀ-౿ಀ-೿ഀ-ൿঀ-৿]/;
+// Indian scripts (Devanagari to Sinhala), Arabic script (Urdu, Sindhi, Kashmiri), Ol Chiki (Santali), Meitei Mayek (Manipuri).
+const NON_LATIN = /[\u0900-\u0DFF\u0600-\u06FF\u0750-\u077F\u1C50-\u1C7F\uABC0-\uABFF]/;
 export function hasIndicScript(text: string): boolean {
   return NON_LATIN.test(text);
 }

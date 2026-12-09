@@ -121,6 +121,45 @@ async def test_intent_classes():
     assert (await qu.understand("What is the FIR number?")).intent == "fact_lookup"
 
 
+@pytest.mark.parametrize("q", [
+    "What's the real status with the case, and what's the real issue here?",  # asked by voice in the app
+    "Where does this case stand?",
+    "What's the current status?",
+    "What is the main issue in this case?",
+    "Give me an update on the case",
+    "What's going on with this matter?",
+    "Brief me on this case",
+])
+async def test_status_and_main_issue_questions_get_the_case_overview(q):
+    from services import query_understanding as qu
+
+    assert (await qu.understand(q)).intent == "summary"
+
+
+@pytest.mark.parametrize("case", ["patil", "reddy", "mehta", "joshi"])
+async def test_status_and_issue_question_is_answered_whole_from_the_overview(ctx, case):
+    """Asked by voice: both parts are answered by the case overview, never "Not found" for the second part."""
+    from database import async_session_factory
+    from services import grounded_qa
+
+    async with async_session_factory() as s:
+        out = await grounded_qa.run(s, ctx.case_ids[case], "What's the real status with the case, and what's the real issue here?")
+    assert "overview" in out.trace
+    assert out.response["found_in_records"] and out.response["citations"]
+    assert "Not found" not in out.response["answer"], out.response["answer"]
+
+
+@pytest.mark.parametrize("q", [
+    "What is the status of the 7/12 extract?",
+    "What did the client say about the wall issue?",
+    "Is there an issue with the rent receipts?",
+])
+async def test_status_of_one_thing_is_still_a_fact_lookup(q):
+    from services import query_understanding as qu
+
+    assert (await qu.understand(q)).intent != "summary"
+
+
 # ───────────────────────── 2. fusion retrieval ─────────────────────────
 
 async def test_fusion_uses_several_lanes_and_returns_neighbours(ctx):

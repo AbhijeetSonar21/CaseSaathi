@@ -345,6 +345,20 @@ async def test_local_speech_keeps_timing_and_adds_english(monkeypatch, runner):
     assert sent and 'name="language"' in sent[0]["body"]["multipart"]
 
 
+async def test_english_speech_on_a_hindi_case_comes_back_as_english(monkeypatch, runner):
+    """The case's language is only a hint: the speech service heard English and used its English model."""
+    _local_only(monkeypatch)
+    monkeypatch.setattr(settings, "LOCAL_SPEECH_URL", "http://speech.test")
+    from providers import speech as S
+
+    said = "What's the real status with the case, and what's the real issue here?"
+    fake = runner(speech={"text": said, "language": "en", "detected_language": "en", "segments": [{"start": 0.0, "end": 4.1, "text": said}]})
+    res = await S.get_speech_provider().transcribe_audio(_wav(), language_hint="hi", filename="clip.wav")
+    assert res.segments and res.segments[0].original_text == said
+    assert res.segments[0].language_code == "en" and res.segments[0].translated_text == said
+    assert not [r for r in fake.requests if r["path"].endswith("/chat/completions")]  # nothing to translate
+
+
 async def test_local_speech_drops_silence_hallucinations(monkeypatch, runner):
     _local_only(monkeypatch)
     monkeypatch.setattr(settings, "LOCAL_SPEECH_URL", "http://speech.test")

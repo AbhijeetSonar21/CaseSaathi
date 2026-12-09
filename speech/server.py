@@ -34,6 +34,7 @@ INDIC = {
     "as", "bn", "brx", "doi", "gu", "hi", "kn", "kok", "ks", "mai", "ml", "mni",
     "mr", "ne", "or", "pa", "sa", "sat", "sd", "ta", "te", "ur",
 }
+DRAVIDIAN = {"te", "ta", "kn", "ml"}
 ALIASES = {
     "od": "or", "ori": "or", "odia": "or", "oriya": "or", "hindi": "hi", "marathi": "mr", "telugu": "te", "tamil": "ta",
     "kannada": "kn", "malayalam": "ml", "bengali": "bn", "bangla": "bn", "gujarati": "gu", "punjabi": "pa", "urdu": "ur",
@@ -44,6 +45,11 @@ INDIC_REPO = os.environ.get("INDIC_REPO", "OpenVoiceOS/ai4bharat-indicconformer-
 QUANTIZATION = os.environ.get("QUANTIZATION", "int8").strip() or None
 DEFAULT_LANGUAGE = os.environ.get("DEFAULT_LANGUAGE", "hi")
 PRELOAD = [x.strip() for x in os.environ.get("PRELOAD_LANGUAGES", "").split(",") if x.strip()]
+# Spoken-language check (Whisper base, about 150 MB): the language sent with a request is a hint (usually the case's
+# language), but people switch to English mid-matter. English speech goes to the English model whatever the hint;
+# within Indian languages the hint stands (closely related languages are easy to confuse). Empty disables the check.
+LID_MODEL = os.environ.get("LID_MODEL", "whisper-base").strip()
+LID_MIN_S = 1.0  # shorter clips carry too little to tell languages apart; the hint stands
 # Clips up to this long are recognised in one pass (dictation); longer ones are split by VAD into utterances of at
 # most UTTERANCE_MAX_S. The conformer loses the start of very long single passes (measured: an 18 s pass dropped its
 # first sentence; 12-14 s pieces were word-accurate), so both stay well under that.
@@ -58,6 +64,8 @@ _failed: dict[str, str] = {}
 _loading: set[str] = set()
 _load_lock = threading.Lock()
 _vad: Any = None
+_lid: Any = None
+_lid_failed = ""
 _run_sem = asyncio.Semaphore(int(os.environ.get("MAX_CONCURRENT", "2")))
 
 
@@ -137,6 +145,66 @@ def _get_vad() -> Any:
     return _vad
 
 
+def _get_lid() -> Any:
+    """The language-identification model, or None when disabled or unavailable (the hint is then used as given)."""
+    global _lid, _lid_failed
+    if not LID_MODEL or _lid_failed:
+        return None
+    if _lid is None:
+        import onnx_asr
+
+        with _load_lock:
+            if _lid is None and not _lid_failed:
+                started = time.time()
+                try:
+                    try:
+                        model = _from_cache_or_download(onnx_asr.load_model, LID_MODEL, quantization="int8")
+                    except Exception:
+                        model = _from_cache_or_download(onnx_asr.load_model, LID_MODEL)
+                    _lid = getattr(model, "asr", model)
+                    log.info("loaded %s for language detection in %.1fs", LID_MODEL, time.time() - started)
+                except Exception as exc:  # recognition still works with the hint
+                    _lid_failed = f"{type(exc).__name__}: {exc}"[:200]
+                    log.error("language detection unavailable: %s", _lid_failed)
+    return _lid
+
+
+def detect_language(wave: np.ndarray) -> Optional[str]:
+    """Spoken language of the first 30 s ("en", "hi", ...) or None when it cannot be told."""
+    if len(wave) < LID_MIN_S * SAMPLE_RATE:
+        return None
+    lid = _get_lid()
+    if lid is None:
+        return None
+    try:
+        clip = np.ascontiguousarray(wave[: 30 * SAMPLE_RATE], dtype=np.float32)
+        enc = lid._encode(clip[None, :], np.array([len(clip)], dtype=np.int64))
+        token = lid._vocab[int(lid._decoding(enc, lid._detect_lang_input, 3)[0, 1])]
+    except Exception as exc:
+        log.warning("language detection failed: %s", exc)
+        return None
+    return token[2:-2] if token.startswith("<|") and token.endswith("|>") else None
+
+
+def choose_language(hint: Optional[str], detected: Optional[str]) -> str:
+    """Which recogniser to use. English speech -> English; otherwise the Indian-language hint, else what was heard."""
+    raw = (hint or "").strip().lower()
+    given = normalise_language(hint) if raw and raw not in ("auto", "unknown") else None
+    if detected == "en":
+        return "en"
+    if detected is None:
+        return given or DEFAULT_LANGUAGE
+    if given and given != "en":
+        # Close languages (Hindi / Marathi / Urdu ...) are easy to confuse, so the hint stands; but a Dravidian language
+        # heard on a case marked with an Indo-Aryan one (or the reverse) is told apart reliably.
+        if detected in INDIC and (detected in DRAVIDIAN) != (given in DRAVIDIAN):
+            return detected
+        return given
+    if detected in INDIC:
+        return detected
+    return DEFAULT_LANGUAGE  # not English, not a language we recognise: the closest default
+
+
 def decode_audio(data: bytes) -> np.ndarray:
     """Any container/codec the browser or a phone produces (webm/opus, ogg, mp4/aac, mp3, wav...) -> 16 kHz mono float32."""
     try:
@@ -207,6 +275,7 @@ def _prepare_in_background(languages: list[str]) -> None:
             _get_vad()
         except Exception as exc:
             log.error("VAD load failed: %s", exc)
+        _get_lid()
 
     threading.Thread(target=work, daemon=True).start()
 
@@ -227,7 +296,7 @@ async def prepare(req: PrepareRequest) -> dict:
     """Start loading these languages (downloads happen once). Poll /health: `ready` lists what is loaded."""
     wanted = [normalise_language(x) for x in req.languages if x.strip()]
     todo = [x for x in dict.fromkeys(wanted) if x not in _models and x not in _loading]
-    if todo or _vad is None:
+    if todo or _vad is None or (LID_MODEL and _lid is None and not _lid_failed):
         _prepare_in_background(todo)
     return {"ready": sorted(_models), "loading": sorted(set(todo) | _loading), "requested": wanted}
 
@@ -240,6 +309,7 @@ async def health() -> dict:
         "loading": sorted(_loading),
         "failed": _failed,
         "languages": sorted(INDIC | {"en"}),
+        "language_detection": "ready" if _lid is not None else ("unavailable" if _lid_failed or not LID_MODEL else "loads on first use"),
         "default_language": DEFAULT_LANGUAGE,
     }
 
@@ -260,12 +330,13 @@ async def transcriptions(
     data = await file.read()
     if not data:
         raise HTTPException(status_code=400, detail="empty file")
-    lang = normalise_language(language)
     wave = await asyncio.to_thread(decode_audio, data)
     duration = len(wave) / SAMPLE_RATE
     if duration > MAX_AUDIO_S:
         raise HTTPException(status_code=400, detail="recording is longer than 3 hours")
     started = time.time()
+    detected = await asyncio.to_thread(detect_language, wave) if duration >= LID_MIN_S else None
+    lang = choose_language(language, detected)
     if duration < 0.3:
         segments: list[dict] = []
     else:
@@ -276,10 +347,10 @@ async def transcriptions(
                 log.exception("recognition failed (%s)", lang)
                 raise HTTPException(status_code=503, detail=f"recogniser unavailable for {lang}: {exc}") from exc
     text = " ".join(s["text"] for s in segments).strip()
-    log.info("lang=%s audio=%.1fs segments=%d took=%.2fs", lang, duration, len(segments), time.time() - started)
+    log.info("lang=%s (hint=%s heard=%s) audio=%.1fs segments=%d took=%.2fs", lang, language, detected, duration, len(segments), time.time() - started)
     if response_format == "text":
         return PlainTextResponse(text)
-    body: dict[str, Any] = {"text": text, "language": lang}
+    body: dict[str, Any] = {"text": text, "language": lang, "detected_language": detected}
     if response_format == "verbose_json":
         body.update(
             task="transcribe",

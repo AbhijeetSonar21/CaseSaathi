@@ -585,7 +585,19 @@ def expand_terms(terms: Iterable[str]) -> list[str]:
 
 # ───────────────────────── intent heuristics (language-independent after translation) ─────────────────────────
 
-_SUMMARY_PAT = re.compile(r"\b(what is (this|the) case about|summar(y|ise|ize)|overview|brief(ly)?|tell me about (this|the) case|gist|background|case status|status of (this|the) case)\b", re.I)
+_CASE = r"(this|the|our) (case|matter)"
+_SUMMARY_PAT = re.compile(
+    r"\b(what is (this|the) case about|summar(y|ise|ize)|overview|brief(ly)?|tell me about (this|the) case|gist|background|"
+    r"case status|status (of|with|on|in) " + _CASE + r"|"
+    # "what's the current status?" (of the case), but not "the status of the 7/12 extract"
+    r"(current|latest|real|overall|present) status\b(?! of (?!" + _CASE + r"))|"
+    r"where (does|do|is) (" + _CASE + r"|we|things) stand|"
+    r"(update|progress) (on|in) " + _CASE + r"|"
+    r"what'?s? ?(is )?(going on|happening) (with|in) " + _CASE + r"|"
+    # "the real issue here", "the main issue in this case", but not "an issue with the rent receipts"
+    r"(real|main|core|key|actual|central) (issue|problem|dispute|question)s?\b(?! (with|about|regarding) (?!" + _CASE + r")))",
+    re.I,
+)
 _COMPARE_PAT = re.compile(r"\b(compare|difference|differ|versus|vs\.?|contradict|conflict|inconsisten)", re.I)
 _SCOPE_PAT = re.compile(
     r"\b(will (we|i|he|she|they|the (court|client)) (win|lose|succeed)|chances? (of|that)|likely (to|that)|should (we|i|the client) (settle|accept|reject|file|appeal)|"

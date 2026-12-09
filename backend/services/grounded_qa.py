@@ -819,7 +819,9 @@ async def run(
     }
 
     # compound questions: which parts have evidence
-    subs = plan.sub_questions if len(plan.sub_questions) > 1 else []
+    # An overview answers the question as a whole ("what's the status, and what's the real issue?"): its parts are not
+    # checked one by one, or the second part would be reported missing right after it was answered.
+    subs = plan.sub_questions if len(plan.sub_questions) > 1 and "overview" not in trace else []
     answered_subs = ({c.sub for c in relevant} | {i for c in relevant for i in c.meta_subs}) if subs else set()
     parts_total = len(subs) or 1
     parts_answered = len(answered_subs & set(range(len(subs)))) if subs else 1

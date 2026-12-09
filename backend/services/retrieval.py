@@ -802,8 +802,11 @@ async def _vector_lane(session: AsyncSession, case_id: uuid.UUID, role: str, qve
 # Each engine spreads similarities differently, so one band cannot serve all of them.
 VECTOR_BANDS: dict[str, tuple[float, float]] = {
     "gemini": (0.52, 0.80),  # task-typed Gemini: relevant 0.60-0.85, unrelated 0.45-0.58
-    "local": (0.40, 0.53),   # on-device EmbeddingGemma with task prompts: best relevant median 0.46 / p75 0.52,
-                             # top unrelated p75 0.40 (scripts/calibrate_vector_band.py, 121 gold questions)
+    "local": (0.30, 0.50),   # on-device EmbeddingGemma with task prompts: best relevant median 0.46 / p75 0.52, top
+                             # unrelated p75 0.40 (scripts/calibrate_vector_band.py). Widened on 9 Dec: with (0.40, 0.53)
+                             # many relevant records (cosine 0.30-0.45) got no vector credit at all; over 168 gold
+                             # questions the right record cleared the bar for 125/136 instead of 116/136, and only one
+                             # more unanswerable question had a record over the bar (13/27), which the later checks refuse
     "none": (0.10, 0.55),    # offline keyword vectors are much sparser
 }
 

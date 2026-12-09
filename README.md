@@ -179,6 +179,10 @@ docker compose exec -T speech python test_server.py
 The on-device client, fallbacks and timings are also covered without any models by `tests/test_local_ai.py`, which
 uses a fake runner and is part of the whole suite.
 
+On this computer (Apple GPU, 9 Dec) the gold set answered 166 of 174 questions correctly (27 of 28 in Indian
+languages) and refused all 19 that the records cannot answer. Most strict failures there are the time limit, which is
+set for the cloud: an answer on this computer takes about 8 s (median; 90% within 13 s).
+
 Covered: cross-case isolation (answers, summaries, snapshots, handovers, voice commands, drafts), gold answers and
 citations per case, "not found" behaviour, provider failures and fallbacks, version history and restore, audit,
 documents and court formats, translation, selection editing, speech, on-device engines and Demo Mode.

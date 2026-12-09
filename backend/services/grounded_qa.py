@@ -114,7 +114,8 @@ class _AnswerOut(BaseModel):
     found: bool = Field(description="False when the evidence does not answer the question")
     answer: str = Field(description="The answer, every claim followed by its evidence id in square brackets, e.g. [E1]")
     quotes: list[_QuoteOut] = Field(default_factory=list)
-    follow_ups: list[str] = Field(default_factory=list, description="Up to 3 short follow-up questions that the evidence can answer")
+    # no follow-up questions here: they are built from the records themselves (suggest_followups), and writing them was
+    # output the answer waited for and nobody used
 
 
 class _GradeOut(BaseModel):
@@ -171,6 +172,17 @@ def _not_found(language: str, degraded: bool = False) -> dict[str, Any]:
 def relevant_candidates(res: retrieval.SearchResult) -> list[retrieval.Candidate]:
     """Evidence good enough to answer from: not a neighbour, above the refusal threshold."""
     return [c for c in res.candidates if not c.neighbour and c.score >= settings.QA_REFUSAL_THRESHOLD]
+
+
+def answered_parts(relevant: list[retrieval.Candidate], n_parts: int) -> set[int]:
+    """Which parts of a compound question the evidence covers. A record counts for every part it is relevant to, not only
+    the one it ranks best for: "FIR 234/2021 at Kothrud police station" answers both the number and the station."""
+    out: set[int] = set()
+    for c in relevant:
+        out.add(c.sub)
+        out |= c.meta_subs
+        out |= {i for i, sc in c.sub_scores.items() if sc >= settings.QA_REFUSAL_THRESHOLD}
+    return out & set(range(n_parts))
 
 
 async def _llm_grade(plan: qu.QueryPlan, cands: list[retrieval.Candidate]) -> Optional[set[str]]:
@@ -428,11 +440,10 @@ _SYSTEM = (
     "6. Do not give legal advice and do not predict how a court will rule.\n"
     "7. Be concise: at most 4 sentences or a short list.\n"
     "8. In quotes, copy the supporting words exactly from the evidence item, without changing them.\n"
-    "9. follow_ups: up to 3 short questions the evidence can answer, different from the question asked.\n"
-    "10. The reader is an advocate who knows nothing about how you work. Never say 'the provided evidence', 'the evidence', 'the context', 'the passages', "
+    "9. The reader is an advocate who knows nothing about how you work. Never say 'the provided evidence', 'the evidence', 'the context', 'the passages', "
     "'the documents provided' or similar. Say 'the case records': 'The case records do not mention the judge.' "
     "(Hindi: 'केस रिकॉर्ड में न्यायाधीश का उल्लेख नहीं है।' Marathi: 'केस नोंदींमध्ये न्यायाधीशाचा उल्लेख नाही.' Telugu: 'కేసు రికార్డులలో న్యాయమూర్తి గురించి ప్రస్తావన లేదు.')\n"
-    "11. If only part of the question is covered, answer that part with its citations, then say plainly what the case records do not mention. "
+    "10. If only part of the question is covered, answer that part with its citations, then say plainly what the case records do not mention. "
     "Case details (number, title, parties, court, judge, case type, client, status, next hearing) are evidence like any other item."
 )
 
@@ -477,7 +488,8 @@ async def compose_answer(*, plan: qu.QueryPlan, ledger: list[LedgerItem], langua
         return out
     d = res.data
     valid = {i.eid for i in ledger}
-    answer_text = grounding.normalise_refs(d.answer.strip(), valid)
+    # numbers in the records' own digits: the on-device writer sometimes switches script mid-number ("११8/२०२३" for 118/2023)
+    answer_text = grounding.normalise_refs(lex.ascii_digits(d.answer.strip()), valid)
     refs = list(dict.fromkeys(_REF.findall(answer_text)))
     quote_map: dict[str, str] = {}
     for q in d.quotes:
@@ -486,7 +498,7 @@ async def compose_answer(*, plan: qu.QueryPlan, ledger: list[LedgerItem], langua
             quote_map.setdefault(m.group(0).upper(), q.quote)
     return ComposedAnswer(
         found=d.found, answer=answer_text, refs=refs, quotes=quote_map,
-        follow_ups=[f.strip() for f in d.follow_ups if f.strip()], degraded=res.degraded,
+        degraded=res.degraded,
     )
 
 
@@ -822,7 +834,7 @@ async def run(
     # An overview answers the question as a whole ("what's the status, and what's the real issue?"): its parts are not
     # checked one by one, or the second part would be reported missing right after it was answered.
     subs = plan.sub_questions if len(plan.sub_questions) > 1 and "overview" not in trace else []
-    answered_subs = ({c.sub for c in relevant} | {i for c in relevant for i in c.meta_subs}) if subs else set()
+    answered_subs = answered_parts(relevant, len(subs)) if subs else set()
     parts_total = len(subs) or 1
     parts_answered = len(answered_subs & set(range(len(subs)))) if subs else 1
 

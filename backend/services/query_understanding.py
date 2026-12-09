@@ -23,6 +23,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from providers import local_ai
 from services import ai_gateway as gateway
 from services import query_lexicon as lex
 
@@ -59,6 +60,7 @@ class QueryPlan:
     used_llm: bool = False
     degraded: bool = False
     reformulated: bool = False
+    on_device: bool = False  # the rewrite came from the on-device writer, whose rephrasings are wordier ("Please provide the ...")
 
     def for_sub(self, sub: str) -> "QueryPlan":
         """The plan for one part of a compound question."""
@@ -71,7 +73,7 @@ class QueryPlan:
 
 
 class RewriteOut(BaseModel):
-    standalone: str = Field(description="The question rewritten so it can be understood without the earlier conversation, same language as the question.")
+    standalone: str = Field(default="", description="The question rewritten so it can be understood without the earlier conversation, same language as the question. Empty when there is no conversation.")
     english: str = Field(description="The question in English (search keywords or a plain sentence).")
     variants: list[str] = Field(default_factory=list, description="Up to 3 short alternative English phrasings that use legal synonyms.")
     sub_questions: list[str] = Field(default_factory=list, description="If the question asks several things, one question per thing; otherwise empty.")
@@ -237,9 +239,10 @@ async def understand(question: str, history: Optional[list[dict]] = None, **_: o
     prompt = (
         f"<history>\n{turns or '(none)'}\n</history>\n<question>\n{question.strip()[:800]}\n</question>\n\n"
         "Rewrite the question for searching the case records:\n"
-        "- standalone: resolve references to the conversation (it, that one, the previous hearing) so it stands alone; keep the question's own language.\n"
-        "- english: the question in English, using the terms an Indian court record would use.\n"
-        "- variants: up to 3 alternative English phrasings with legal synonyms (stay/injunction/status quo, 7/12/satbara, maintenance/alimony, notice/legal notice).\n"
+        + ("- standalone: resolve references to the conversation (it, that one, the previous hearing) so it stands alone; keep the question's own language.\n"
+           if turns else "- standalone: leave empty (there is no conversation to resolve).\n")
+        + "- english: the question in English, using the terms an Indian court record would use.\n"
+        f"- variants: up to {2 if gateway.pace('query_rewrite') > 1 else 3} alternative English phrasings with legal synonyms (stay/injunction/status quo, 7/12/satbara, maintenance/alimony, notice/legal notice).\n"
         "- sub_questions: if it asks several things, split it; otherwise [].\n"
         "- names, numbers: as written. intent: fact_lookup, date, summary, comparison, or out_of_scope "
         "(asks for legal advice, a prediction of the outcome, or what the law says)."
@@ -259,7 +262,7 @@ async def understand(question: str, history: Optional[list[dict]] = None, **_: o
     subs = [s for s in out.sub_questions if len(s.split()) >= 3] if len(out.sub_questions) > 1 else plan.sub_questions
     return replace(
         plan, standalone=out.standalone.strip() or plan.standalone, english=english, variants=variants, names=names, numbers=numbers,
-        intent=intent, sub_questions=subs, skipped_llm=False, used_llm=True,
+        intent=intent, sub_questions=subs, skipped_llm=False, used_llm=True, on_device=local_ai.is_local(res.model),
     )
 
 
@@ -280,6 +283,8 @@ async def reformulate(plan: QueryPlan, **_: object) -> QueryPlan:
         if res.ok and res.data is not None:
             english = " ".join(dict.fromkeys(f"{english} {res.data.english}".split()))
             variants = list(dict.fromkeys([*variants, *res.data.variants]))[:5]
+            if local_ai.is_local(res.model):
+                plan = replace(plan, on_device=True)
         else:
             gateway.report_fail_open("query_understanding.reformulate", "reformulate_failed", "QUALITY", res.error)
     return replace(plan, english=english, variants=variants, sub_questions=[], reformulated=True)

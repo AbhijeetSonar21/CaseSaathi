@@ -112,3 +112,16 @@ async def test_each_quote_supports_the_sentence_it_is_attached_to(ctx, scripted)
     _check(res, ctx.sources["patil"], [ctx.sources[k] for k in ctx.sources if k != "patil"])
     quote = res["citations"][0]["quote"].lower()
     assert "status quo" in quote and NEXT_DATE.lower() in quote, quote
+
+
+async def test_numbers_keep_the_records_digits_in_an_indian_language_answer(ctx, scripted):
+    """Seen on device: "एफआयआर क्रमांक ११8/२०२३ आहे" — the writer switched script halfway through the FIR number."""
+
+    def script(ev):
+        ref = next(iter(ev))
+        return {"found": True, "answer": f"एफआयआर क्रमांक २३4/२०२१ आहे [{ref}].", "quotes": [], "follow_ups": []}
+
+    scripted(script)
+    res, _ = await ctx.ask("patil", "एफआयआर क्रमांक काय आहे?")
+    assert res["found_in_records"], res["answer"]
+    assert "234/2021" in res["answer"] and "२" not in res["answer"], res["answer"]

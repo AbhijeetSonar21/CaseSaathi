@@ -581,6 +581,7 @@ class Group:
     soft: bool = False  # says how the question is asked, not what it asks about
     variant: bool = False  # added by query widening, not a word of the question itself
     verbal: bool = False   # a verb of the question (claimed, hearing, scheduled): says what happens, not what is asked about
+    quiet_if_absent: bool = False  # a word only a wordy rephrasing added: when no record uses it, it says nothing either way
 
     @property
     def wi(self) -> float:
@@ -608,7 +609,17 @@ def _clean_number(tok: str) -> str:
     return tok.strip(".,-/").replace(",", "")
 
 
-def build_groups(english: str, original: str = "", variants: Iterable[str] = (), names: Iterable[str] = (), numbers: Iterable[str] = ()) -> list[Group]:
+_REQUEST_VERBS = {lex.stem(w) for w in (
+    "provide", "identify", "state", "specify", "mention", "describe", "indicate", "give", "list", "explain", "tell", "share",
+    "detail", "details", "associated", "regarding", "pertaining", "related", "please", "kindly", "outline", "clarify",
+)}
+
+
+def build_groups(english: str, original: str = "", variants: Iterable[str] = (), names: Iterable[str] = (), numbers: Iterable[str] = (),
+                 *, wordy_variants: bool = False) -> list[Group]:
+    """`wordy_variants`: the rephrasings come from the on-device writer, which pads them ("Please provide / identify the
+    ... associated with this case", "periodic rent"). Its request verbs are dropped, and its words that no record uses stop
+    diluting the question's own words (seen on device: coverage 0.27 for "FIR number", every record below the floor)."""
     groups: dict[str, Group] = {}
     names = list(names)
     verbal_stems = {lex.stem(t) for t in lex.tokenize(english) if t.isascii() and len(t) > 4 and (t.endswith("ed") or t.endswith("ing"))}
@@ -640,8 +651,12 @@ def build_groups(english: str, original: str = "", variants: Iterable[str] = (),
     covered = {t for g in groups.values() for t in g.tokens}
     for v in variants:
         for term in lex.content_terms(v):
+            if wordy_variants and term in _REQUEST_VERBS:
+                continue  # "Please provide / identify / state the ...": how a rephrasing asks, not what it asks about
             if not _NUM_RE.fullmatch(term) and term not in groups and term not in name_parts and term not in covered:
                 add_word(term, weight=0.6)  # variants widen the search but count less than the question's own words
+                if wordy_variants and term in groups:
+                    groups[term].quiet_if_absent = True
                 covered |= groups[term].tokens if term in groups else set()
     # native-script words that the lexicon could not map: keep them as they are
     toks_all = lex.tokenize(original)
@@ -673,8 +688,9 @@ def _score_groups(groups: list[Group], corpus: Corpus) -> None:
 
 
 def _informative(g: Group) -> bool:
-    """A soft word that appears nowhere in the case says nothing about which passage answers the question."""
-    return not (g.df == 0 and (g.soft or lex.is_gate_exempt(g.key)))
+    """A soft word, or a word only an on-device rephrasing added, that appears nowhere in the case says nothing about which
+    passage answers the question. (The question's own missing words still count: they are what makes 'Not found'.)"""
+    return not (g.df == 0 and (g.soft or g.quiet_if_absent or lex.is_gate_exempt(g.key)))
 
 
 def coverage(groups: list[Group], p: Passage) -> float:
@@ -738,7 +754,8 @@ class Candidate:
     entity: float = 0.0
     lanes: dict[str, int] = field(default_factory=dict)  # lane -> rank
     rrf: float = 0.0
-    sub: int = 0  # which sub-question it answers
+    sub: int = 0  # which sub-question it answers best
+    sub_scores: dict[int, float] = field(default_factory=dict)  # relevance to each sub-question (a record can answer several)
     meta_subs: set[int] = field(default_factory=set)  # sub-questions about the case itself that this Case details record answers
     neighbour: bool = False
 
@@ -834,17 +851,30 @@ async def search(
     live_model = gateway.embeddings_live()
     qvec: Optional[list[float]] = None
     vec_live = False
+    query_texts = [plan.standalone or plan.english or plan.original]
+    if live_model and gateway.embedding_backend() == "local" and plan.english and not lex.normalise_text(query_texts[0]).isascii():
+        # the on-device search model matches an Indian-script question to mostly English / romanised records weakly
+        # (cosine ~0.3 against ~0.45 for the English rendering): search with both and keep the better match per passage
+        query_texts.append(plan.english)
+    extra_vecs: list[list[float]] = []
     if use_vector:
         try:
-            qvec, vec_live = await gateway.embed_query(plan.standalone or plan.english or plan.original)
+            if len(query_texts) > 1:  # one call for both phrasings
+                vecs, vec_live = await gateway.embed_texts(query_texts, task_type="RETRIEVAL_QUERY", timeout_s=8.0, max_wait_s=4.0)
+                qvec, extra_vecs = vecs[0], vecs[1:]
+            else:
+                qvec, vec_live = await gateway.embed_query(query_texts[0])
             if vec_live != live_model:  # fail-open vectors are in the wrong space for live-stamped rows
-                qvec = None
+                qvec, extra_vecs = None, []
         except Exception as exc:
             gateway.report_fail_open("retrieval.embed_query", "query_embedding_failed", "QUALITY", repr(exc))
 
     sim_by_id: dict[uuid.UUID, float] = {}
     if qvec is not None:
         sim_by_id = await _vector_lane(session, case_id, role, qvec)
+        for xvec in extra_vecs:
+            for pid, sim in (await _vector_lane(session, case_id, role, xvec)).items():
+                sim_by_id[pid] = max(sim, sim_by_id.get(pid, -1.0))
 
     fused: dict[uuid.UUID, Candidate] = {}
     meta_fields: list[set[str]] = []
@@ -855,7 +885,8 @@ async def search(
 
     for si, sub in enumerate(subs):
         sub_plan = plan if sub is None else plan.for_sub(sub)
-        groups = build_groups(sub_plan.english, sub_plan.original, sub_plan.variants, sub_plan.names, sub_plan.numbers)
+        groups = build_groups(sub_plan.english, sub_plan.original, sub_plan.variants, sub_plan.names, sub_plan.numbers,
+                              wordy_variants=getattr(sub_plan, "on_device", False))
         _score_groups(groups, corpus)
         all_group_keys += [g.key for g in groups]
         all_groups += groups
@@ -923,6 +954,8 @@ async def search(
                     rel = max(rel, 0.55 * vrel)
                 if scope == "handover" and cand.source_type in ("handover", "client_update"):
                     rel = min(1.0, rel + 0.12)
+                if rel > cand.sub_scores.get(si, 0.0):
+                    cand.sub_scores[si] = rel
                 if rel > cand.score:
                     cand.score, cand.coverage, cand.bm25, cand.entity = rel, c, b, e
                     cand.vector = sim
@@ -939,6 +972,7 @@ async def search(
             cand.meta_subs.add(si)
             cand.rrf = max(cand.rrf, 1.0 / (RRF_K + 1))
             forced = case_details.score_for(asked)
+            cand.sub_scores[si] = max(cand.sub_scores.get(si, 0.0), forced)
             if forced > cand.score:
                 cand.score, cand.sub = forced, si
             lane_hits["details"] += 1

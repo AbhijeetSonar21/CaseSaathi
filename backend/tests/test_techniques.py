@@ -150,6 +150,77 @@ async def test_status_and_issue_question_is_answered_whole_from_the_overview(ctx
 
 
 @pytest.mark.parametrize("q", [
+    "In which police station was the FIR registered, and what is the FIR number?",
+    "What is the FIR number and at which police station was it registered?",
+])
+async def test_two_parts_answered_by_one_record_are_not_reported_missing(ctx, monkeypatch, q):
+    """One record holds both parts ("FIR 234/2021 at Kothrud"): the answer must not end with "Not found: <a part>".
+    The question is split into parts the way the cloud / on-device rewrite splits it."""
+    from dataclasses import replace
+
+    from database import async_session_factory
+    from services import grounded_qa
+    from services import query_understanding as qu
+
+    parts = [p.strip(" ,?") + "?" for p in q.replace(", and ", " and ").split(" and ", 1)]
+    real = qu.understand
+
+    async def split(question, history=None):
+        return replace(await real(question, history=history), sub_questions=parts)
+
+    monkeypatch.setattr(qu, "understand", split)
+    async with async_session_factory() as s:
+        out = await grounded_qa.run(s, ctx.case_ids["patil"], q)
+    answer = out.response["answer"]
+    assert out.response["found_in_records"], out.trace
+    assert "234/2021" in answer and "Kothrud" in answer, answer
+    assert "Not found" not in answer, answer
+
+
+async def test_a_record_counts_for_every_part_it_answers(ctx):
+    """'FIR 234/2021 at Kothrud police station' answers both "what is the FIR number?" and "which police station?",
+    even though it ranks best for the first part. Seen on device: "…Kothrud police station [1]. Not found: In which police station…"."""
+    from database import async_session_factory
+    from services import grounded_qa, retrieval
+    from services import query_understanding as qu
+    from dataclasses import replace
+
+    parts = ["What is the FIR number?", "In which police station was the FIR registered?"]
+    plan = replace(qu.quick_plan("What is the FIR number and in which police station was it registered?"), sub_questions=parts)
+    async with async_session_factory() as s:
+        res = await retrieval.search(s, ctx.case_ids["patil"], plan)
+    relevant = grounded_qa.relevant_candidates(res)
+    assert grounded_qa.answered_parts(relevant, 2) == {0, 1}
+
+    plan = replace(qu.quick_plan("What is the FIR number and the client's blood group?"), sub_questions=["What is the FIR number?", "What is the client's blood group?"])
+    async with async_session_factory() as s:
+        res = await retrieval.search(s, ctx.case_ids["patil"], plan)
+    assert grounded_qa.answered_parts(grounded_qa.relevant_candidates(res), 2) == {0}
+
+
+async def test_a_part_with_no_evidence_is_still_reported_missing(ctx, monkeypatch):
+    """The per-part check stays honest: a part nothing in the case answers is still named."""
+    from dataclasses import replace
+
+    from database import async_session_factory
+    from services import grounded_qa
+    from services import query_understanding as qu
+
+    real = qu.understand
+
+    async def split(question, history=None):
+        return replace(await real(question, history=history), sub_questions=["What is the FIR number?", "What is the client's blood group?"])
+
+    monkeypatch.setattr(qu, "understand", split)
+    async with async_session_factory() as s:
+        out = await grounded_qa.run(s, ctx.case_ids["patil"], "What is the FIR number, and what is the client's blood group?")
+    answer = out.response["answer"]
+    if out.response["found_in_records"]:
+        assert "234/2021" in answer, answer
+        assert "Not found" in answer and "blood" in answer.lower(), answer
+
+
+@pytest.mark.parametrize("q", [
     "What is the status of the 7/12 extract?",
     "What did the client say about the wall issue?",
     "Is there an issue with the rent receipts?",
@@ -161,6 +232,43 @@ async def test_status_of_one_thing_is_still_a_fact_lookup(q):
 
 
 # ───────────────────────── 2. fusion retrieval ─────────────────────────
+
+# Rewrites the on-device writer actually produced for Indian-language questions (9 Dec): wordy variants whose words appear in
+# no record ("provide", "identify", "periodic", "rental") used to dilute coverage until every record fell below the floor.
+_ON_DEVICE_PLANS = {
+    "reddy": dict(original="నెలవారీ అద్దె ఎంత?", language="te", script="telugu", english="What is the monthly rent? month rent how much amount",
+                  variants=["What is the monthly lease amount?", "State the monthly rental payment.", "What is the periodic rent?", "monthly month per month monthly rent lease"],
+                  expect="50,000"),
+    "joshi": dict(original="एफआयआर क्रमांक काय आहे?", language="mr", script="devanagari", english="What is the FIR number? fir first information report number no what",
+                  variants=["Please provide the First Information Report number.", "What is the FIR registration number?", "Identify the FIR number associated with this case.", "first information report police station"],
+                  expect="118/2023"),
+}
+
+
+@pytest.mark.parametrize("case", sorted(_ON_DEVICE_PLANS))
+async def test_wordy_on_device_rephrasings_do_not_hide_the_answer(ctx, case):
+    from database import async_session_factory
+    from services import grounded_qa, retrieval
+    from services import query_understanding as qu
+
+    d = dict(_ON_DEVICE_PLANS[case])
+    expect = d.pop("expect")
+    plan = qu.QueryPlan(standalone=d["original"], used_llm=True, skipped_llm=False, on_device=True, **d)
+    async with async_session_factory() as s:
+        res = await retrieval.search(s, ctx.case_ids[case], plan)
+    relevant = grounded_qa.relevant_candidates(res)
+    assert relevant and any(expect in c.text for c in relevant[:3]), [(round(c.score, 3), c.text[:60]) for c in res.candidates[:4]]
+
+
+def test_wordy_rephrasing_words_are_quiet_only_for_on_device_plans():
+    from services import retrieval
+
+    variants = ["Please provide the FIR number associated with this case."]
+    on_device = {g.key: g for g in retrieval.build_groups("What is the FIR number?", variants=variants, wordy_variants=True)}
+    assert "provid" not in on_device and "provide" not in on_device and "associat" not in on_device
+    cloud = {g.key: g for g in retrieval.build_groups("What is the FIR number?", variants=variants)}
+    assert any(k.startswith("provid") for k in cloud) and not any(g.quiet_if_absent for g in cloud.values())
+
 
 async def test_fusion_uses_several_lanes_and_returns_neighbours(ctx):
     from database import async_session_factory

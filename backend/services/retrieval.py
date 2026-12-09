@@ -891,6 +891,7 @@ async def search(
         all_group_keys += [g.key for g in groups]
         all_groups += groups
         asked = case_details.asked_fields(sub_plan.english, sub_plan.original) if details_passage is not None else set()
+        client_words = lex.asks_client_words(sub_plan.english, sub_plan.original)
         meta_fields.append(asked)
         if not groups and not sim_by_id and not asked:
             continue
@@ -954,6 +955,8 @@ async def search(
                     rel = max(rel, 0.55 * vrel)
                 if scope == "handover" and cand.source_type in ("handover", "client_update"):
                     rel = min(1.0, rel + 0.12)
+                if client_words and c >= 0.5 and cand.source_type == "transcript" and (cand.speaker or "").lower() == "client":
+                    rel = min(1.0, rel + 0.08)  # "what did the client say about X": the client's own words on X come first
                 if rel > cand.sub_scores.get(si, 0.0):
                     cand.sub_scores[si] = rel
                 if rel > cand.score:

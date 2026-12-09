@@ -260,6 +260,24 @@ async def test_wordy_on_device_rephrasings_do_not_hide_the_answer(ctx, case):
     assert relevant and any(expect in c.text for c in relevant[:3]), [(round(c.score, 3), c.text[:60]) for c in res.candidates[:4]]
 
 
+@pytest.mark.parametrize("q", [
+    "What did the client say about the boundary wall?",
+    "What did the client tell us about the boundary wall?",
+    "Client ne boundary wall ke baare mein kya bataya?",
+])
+async def test_what_the_client_said_ranks_the_clients_own_words_first(ctx, q):
+    """Seen on device: "Missing document: Copy of original boundary wall construction plan" ranked above the client's words."""
+    from database import async_session_factory
+    from services import grounded_qa, retrieval
+    from services import query_understanding as qu
+
+    plan = await qu.understand(q)
+    async with async_session_factory() as s:
+        res = await retrieval.search(s, ctx.case_ids["patil"], plan)
+    top = grounded_qa.relevant_candidates(res)[0]
+    assert top.source_type == "transcript" and top.speaker == "Client", (top.source_type, top.text[:80])
+
+
 def test_wordy_rephrasing_words_are_quiet_only_for_on_device_plans():
     from services import retrieval
 

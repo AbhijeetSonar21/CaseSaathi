@@ -488,6 +488,11 @@ async def _call_models(
             call_contents = contents
             if repair_note:
                 call_contents = _append_text(contents, repair_note)
+            attempt_limit = min(per_call, remaining)
+            if purpose in FAST_PURPOSES and model != models[-1]:
+                # a quick step that is not back in half its budget is stuck on an overloaded model: leave the other half
+                # for the next one (seen: the rewrite waited 12 s on one model and the 14 s budget had nothing left)
+                attempt_limit = max(3.0, min(attempt_limit, remaining / 2))
             try:
                 response = await asyncio.wait_for(
                     _get_client().aio.models.generate_content(
@@ -495,7 +500,7 @@ async def _call_models(
                         contents=call_contents,
                         config=types.GenerateContentConfig(**config_kwargs),
                     ),
-                    timeout=min(per_call, remaining),
+                    timeout=attempt_limit,
                 )
                 data = parse(response)
                 return LLMResult(

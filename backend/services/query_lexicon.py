@@ -303,7 +303,10 @@ def _lookup(tok: str) -> Optional[list[str]]:
     return None
 
 
-_ROM_FUNCTION_WORDS = set().union(*_ROM_MARKERS.values()) | {"cha", "chi", "che", "hai", "hain", "tha", "thi", "ne", "se", "mein", "ko", "ke", "ki", "ka", "gaya", "diya", "hua", "hui", "aahe", "ahe", "kay", "kya", "par", "pe", "ka", "kar", "kiya", "gayi", "kaun", "kaise", "aur", "ya", "wala", "wali", "liye", "hota", "hoti", "raha", "rahi", "mala", "tumhi", "cheyyali", "undi", "unnaya", "emi", "enni"}
+_ROM_FUNCTION_WORDS = set().union(*_ROM_MARKERS.values()) | {"cha", "chi", "che", "hai", "hain", "tha", "thi", "ne", "se", "mein", "ko", "ke", "ki", "ka", "gaya", "diya", "hua", "hui", "aahe", "ahe", "kay", "kya", "par", "pe", "ka", "kar", "kiya", "gayi", "kaun", "kaise", "aur", "ya", "wala", "wali", "liye", "hota", "hoti", "raha", "rahi", "mala", "tumhi", "cheyyali", "undi", "unnaya", "emi", "enni",
+    # "ke baare mein ... bataya / kaha" (about ... told / said): how the question is asked, not what about
+    "baare", "baarein", "barein", "bataya", "batayi", "bataye", "kaha", "kahaa", "boli", "bola", "sangitle", "sangitla", "sanga",
+    "gurinchi", "chepparu", "cheppadu", "cheppindi"}
 
 
 def to_english_keywords(text: str) -> str:
@@ -604,6 +607,19 @@ _SCOPE_PAT = re.compile(
     r"what (compensation|damages|sentence|punishment) will|predict|guarantee|outcome of (this|the) case|legal advice|what does (the )?(law|section|act) say|explain section)\b", re.I)
 _DATE_PAT = re.compile(r"\b(when|date|deadline|due|which day|what day)\b", re.I)
 _PRONOUN_PAT = re.compile(r"\b(it|its|that|this one|those|them|they|he|she|his|her|their|the same|previous one|earlier one|first one|second one|third one|last one|other one|and what|what about|how about|and the|and who|and when|and how)\b", re.I)
+
+
+_SAY_WORDS = r"(say|said|says|state|stated|tell|told|mention|mentioned|explain|explained|describe|described|complain|complained|bataya|kaha|bola|sangitle)"
+_CLIENT_SAID = re.compile(r"\bclient'?s?\b.{0,40}\b" + _SAY_WORDS + r"\b|\b" + _SAY_WORDS + r"\b.{0,40}\bclient\b", re.I)
+_CLIENT_NATIVE = ("क्लाइंट", "मुवक्किल", "अशील", "క్లయింట్", "கிளையன்ட்")
+_SAID_NATIVE = ("कहा", "बताया", "बोला", "सांगितले", "सांगितलं", "చెప్పారు", "చెప్పాడు", "కూడా చెప్పారు", "கூறினார்", "சொன்னார்")
+
+
+def asks_client_words(english: str, original: str = "") -> bool:
+    """'What did the client say / tell us about ...': the client's own words in the consultation are the best evidence."""
+    if _CLIENT_SAID.search(english or "") or _CLIENT_SAID.search(original or ""):
+        return True
+    return any(w in (original or "") for w in _CLIENT_NATIVE) and any(w in (original or "") for w in _SAID_NATIVE)
 
 
 def classify_intent(english: str, original: str = "") -> str:

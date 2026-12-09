@@ -124,6 +124,19 @@ async def test_hanging_model_is_bounded_and_does_not_block_the_request(fake):
     assert took < 8, f"hang was not bounded: {took:.1f}s"
 
 
+async def test_a_hanging_model_leaves_time_for_the_next_one_on_quick_steps(fake, monkeypatch):
+    """Seen in cloud mode (9 Dec): the question rewrite waited 12.3 s on one overloaded model and the 14 s budget had no
+    room left for the next, so the rewrite was lost. Quick steps give each attempt at most half of what is left."""
+    monkeypatch.setattr(settings, "GEMINI_TIMEOUT_SECONDS", 60.0)
+    m = fake({"model-a": ["hang"], "model-b": ["ok"]})
+    t0 = time.perf_counter()
+    res = await gw.generate_json("query_rewrite", prompt="hi", schema=Out, deadline_s=14)
+    took = time.perf_counter() - t0
+    assert res.ok and res.model == "model-b", res.error
+    assert m.calls[:2] == ["model-a", "model-b"]
+    assert took < 9, f"{took:.1f}s"
+
+
 async def test_every_model_failing_returns_not_ok_within_the_deadline(fake):
     fake({"model-a": ["503"], "model-b": ["hang"], "model-c": ["429"]})
     t0 = time.perf_counter()
